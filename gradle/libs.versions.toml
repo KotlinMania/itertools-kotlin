@@ -1,10 +1,10 @@
 [versions]
-serialization = "1.11.0"
+serialization = "1.13.0"
 kotlin = "2.4.21"
 coroutines = "1.11.0"
 datetime = "0.8.0"
 collectionsImmutable = "0.5.2"
-androidKmp = "9.4.1"
+androidKmp = "9.5.3"
 detekt = "2.0.0-alpha.6"
 ktlint = "14.2.0"
 ktlintEngine = "1.8.0"
@@ -13,6 +13,7 @@ either = "0.1.2"
 rand = "0.2.1"
 
 androidxTestRunner = "1.7.0"
+rustLang = "0.3.0"
 
 [plugins]
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
@@ -35,6 +36,7 @@ either-kotlin = { module = "io.github.kotlinmania:either-kotlin", version.ref = 
 rand-kotlin = { module = "io.github.kotlinmania:rand-kotlin", version.ref = "rand" }
 
 androidx-test-runner = { module = "androidx.test:runner", version.ref = "androidxTestRunner" }
+rust-lang-kotlin = { module = "io.github.kotlinmania:rust-lang-kotlin", version.ref = "rustLang" }
 
 [bundles]
 itertools-kotlin-commonMain = [
@@ -45,4 +47,7 @@ itertools-kotlin-commonMain = [
 ]
 itertools-kotlin-commonTest = [
   "rand-kotlin",
+]
+rust-lang-commonMain = [
+  "rust-lang-kotlin",
 ]
