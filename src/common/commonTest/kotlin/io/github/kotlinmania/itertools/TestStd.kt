@@ -790,11 +790,13 @@ class TestStd {
             object : Iterator<Unit> {
                 override fun hasNext(): Boolean = true
 
-                override fun next() = Unit
+                override fun next() {
+                    if (!hasNext()) throw NoSuchElementException()
+                }
             }
         val it = permutations(infinite, 2)
         assertEquals(SizeHint(0, null), it.sizeHint())
-        for (step in 1..20) {
+        repeat(20) { _ ->
             assertTrue(it.hasNext())
             it.next()
         }

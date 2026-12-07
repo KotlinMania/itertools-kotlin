@@ -309,7 +309,10 @@ class Chunks<T>(
 ) : Iterator<Chunk<T>> {
     override fun hasNext(): Boolean = parent.hasNext()
 
-    override fun next(): Chunk<T> = Chunk(parent.next())
+    override fun next(): Chunk<T> {
+        if (!hasNext()) throw NoSuchElementException()
+        return Chunk(parent.next())
+    }
 }
 
 /**
