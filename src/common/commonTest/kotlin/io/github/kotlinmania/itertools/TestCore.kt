@@ -3,6 +3,7 @@ package io.github.kotlinmania.itertools
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFails
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -240,5 +241,75 @@ class TestCore {
         assertEquals(0, product1Int(v.subList(0, 1)))
         assertEquals(2, product1Int(v.subList(1, 3)))
         assertEquals(24, product1Int(v.subList(1, 5)))
+    }
+
+    @Test
+    fun getFullRangeInclusive() {
+        assertFails {
+            get(0 until 5, RangeInclusive(0, Int.MAX_VALUE))
+        }
+    }
+
+    @Test
+    fun izip2() {
+        val zip1 = izip(0 until 3, 0 until 2)
+        assertEquals(Pair(0, 0), zip1.next())
+        assertEquals(Pair(1, 1), zip1.next())
+        assertFalse(zip1.hasNext())
+    }
+
+    @Test
+    fun izip3() {
+        val zip = izip(0 until 3, 0 until 2, (0 until 2).map { it.toByte() })
+        for (i in 0 until 2) {
+            assertEquals(Triple(i, i, i.toByte()), zip.next())
+        }
+        assertFalse(zip.hasNext())
+    }
+
+    @Test
+    fun chain2() {
+        val c1 = chain(1 until 3, 3 until 5)
+        assertEquals(listOf(1, 2, 3, 4), c1.asSequence().toList())
+    }
+
+    @Test
+    fun writeTo() {
+        val xs = listOf(7, 9, 8)
+        val ys = MutableList(5) { 0 }
+        val cnt = ys.setFrom(xs)
+        assertEquals(xs.size, cnt)
+        assertEquals(listOf(7, 9, 8, 0, 0), ys)
+
+        val cnt1 = ys.setFrom(0 until 10)
+        assertEquals(ys.size, cnt1)
+        assertEquals(listOf(0, 1, 2, 3, 4), ys)
+    }
+
+    @Test
+    fun treeReduce() {
+        for (i in 0 until 100) {
+            assertEquals(
+                (0 until i).fold1 { x, y -> x + y },
+                treeReduce(0 until i) { x, y -> x + y },
+            )
+        }
+    }
+
+    @Test
+    fun nextArray() {
+        val v = listOf(1, 2, 3, 4, 5)
+        val iter = v.iterator()
+        assertEquals(emptyList(), iter.nextArray(0))
+        assertEquals(listOf(1, 2), iter.nextArray(2))
+        assertEquals(listOf(3, 4), iter.nextArray(2))
+        assertNull(iter.nextArray(2))
+    }
+
+    @Test
+    fun collectArray() {
+        assertEquals(listOf(1, 2), listOf(1, 2).iterator().collectArray(2))
+        assertNull(listOf(1).iterator().collectArray(2))
+        assertNull(listOf(1, 2, 3).iterator().collectArray(2))
     }
 }

@@ -13,7 +13,7 @@ either = "0.1.2"
 rand = "0.2.1"
 
 androidxTestRunner = "1.7.0"
-rustLang = "0.3.0"
+rustLang = "0.3.2"
 
 [plugins]
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
