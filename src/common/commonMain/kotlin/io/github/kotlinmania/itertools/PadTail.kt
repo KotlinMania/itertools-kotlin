@@ -1,6 +1,7 @@
 // port-lint: source pad_tail.rs
 package io.github.kotlinmania.itertools
 
+import io.github.kotlinmania.itertools.adaptors.DoubleEndedSource
 import kotlin.jvm.JvmName
 
 /**
@@ -12,13 +13,14 @@ import kotlin.jvm.JvmName
  * See [padUsing] for more information.
  */
 public class PadUsing<T>(
-    private val iter: Iterator<T>,
+    iter: Iterator<T>,
     private var min: Int,
     private val sourceHint: SizeHint,
     private val filler: (Int) -> T,
-    private val listIterator: ListIterator<T>? = null,
 ) : Iterator<T> {
+    private val source: DoubleEndedSource<T> = DoubleEndedSource(iter)
     private var pos: Int = 0
+    private var backConsumed: Int = 0
     private var sourceExhausted: Boolean = false
 
     constructor(list: List<T>, min: Int, filler: (Int) -> T) : this(
@@ -26,20 +28,19 @@ public class PadUsing<T>(
         min,
         SizeHint(list.size, list.size),
         filler,
-        list.listIterator(list.size),
     )
 
     override fun hasNext(): Boolean {
-        if (!sourceExhausted && iter.hasNext()) return true
+        if (!sourceExhausted && source.hasNext()) return true
         sourceExhausted = true
         return pos < min
     }
 
     override fun next(): T {
         if (!sourceExhausted) {
-            if (iter.hasNext()) {
+            if (source.hasNext()) {
                 pos += 1
-                return iter.next()
+                return source.nextFront()
             }
             sourceExhausted = true
         }
@@ -51,25 +52,28 @@ public class PadUsing<T>(
         throw NoSuchElementException("PadUsing exhausted")
     }
 
-    /** Returns the next element from the back when double-ended iteration is available. */
+    /** Returns the next element from the back, sharing state with front iteration. */
     fun nextBack(): T? {
-        val li = listIterator ?: return null
-        val remaining = li.previousIndex() + 1
-        return if (min == 0) {
-            if (li.hasPrevious()) li.previous() else null
-        } else if (remaining >= min) {
-            min -= 1
-            li.previous()
-        } else {
+        val rem = if (sourceExhausted) 0 else source.remainingCountForBack()
+        val sourceEnd = pos + rem
+        return if (min > pos && min > sourceEnd) {
             min -= 1
             filler(min)
+        } else if (rem > 0) {
+            if (min == sourceEnd) {
+                min -= 1
+            }
+            backConsumed += 1
+            source.nextBack()
+        } else {
+            null
         }
     }
 
     /** Returns the size hint. */
     fun sizeHint(): SizeHint {
         val tail = if (pos < min) min - pos else 0
-        val remaining = subScalar(sourceHint, pos)
+        val remaining = subScalar(sourceHint, pos + backConsumed)
         return max(remaining, SizeHint(tail, tail))
     }
 
@@ -84,19 +88,10 @@ public class PadUsing<T>(
 
     /** Consumes the adaptor with a right fold. */
     fun <B> rfold(initial: B, operation: (B, T) -> B): B {
-        val li = listIterator
-        if (li != null) {
-            var acc = initial
-            while (true) {
-                val item = nextBack() ?: break
-                acc = operation(acc, item)
-            }
-            return acc
-        }
-        val items = asSequence().toList()
         var acc = initial
-        for (i in items.indices.reversed()) {
-            acc = operation(acc, items[i])
+        while (true) {
+            val item = nextBack() ?: break
+            acc = operation(acc, item)
         }
         return acc
     }

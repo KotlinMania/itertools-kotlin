@@ -47,6 +47,11 @@ class WhileSome<T : Any>(
 
     /** Returns the size hint for this iterator. */
     fun sizeHint(): SizeHint {
+        if (hasNextCalculated) {
+            val (_, upper) = sizeHintOf(iter)
+            val combinedUpper = upper?.let { if (it == Int.MAX_VALUE) null else it + 1 }
+            return SizeHint(1, combinedUpper)
+        }
         if (exhausted) return SizeHint(0, 0)
         val (_, upper) = sizeHintOf(iter)
         return SizeHint(0, upper)

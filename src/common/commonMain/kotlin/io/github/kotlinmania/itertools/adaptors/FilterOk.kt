@@ -10,13 +10,14 @@ class FilterOk<T, E> internal constructor(
     private val iter: Iterator<ItemResult<T, E>>,
     private val predicate: (T) -> Boolean,
 ) : Iterator<ItemResult<T, E>> {
+    private val source: DoubleEndedSource<ItemResult<T, E>> = DoubleEndedSource(iter)
     private var nextItem: ItemResult<T, E>? = null
     private var hasNextCalculated = false
 
     private fun computeHasNext(): Boolean {
         if (!hasNextCalculated) {
-            while (iter.hasNext()) {
-                val item = iter.next()
+            while (source.hasNext()) {
+                val item = source.nextFront()
                 when (item) {
                     is ItemResult.Ok -> {
                         if (predicate(item.value)) {
@@ -73,18 +74,30 @@ class FilterOk<T, E> internal constructor(
         return result
     }
 
-    /** Yield the next element from the back if double-ended. */
+    /** Yield the next matching element from the back, or null when exhausted. */
     fun nextBack(): ItemResult<T, E>? {
-        val list = collect()
-        return list.lastOrNull()
+        while (source.hasBack()) {
+            val item = source.nextBack()
+            when (item) {
+                is ItemResult.Ok -> if (predicate(item.value)) return item
+                is ItemResult.Err -> return item
+            }
+        }
+        if (hasNextCalculated) {
+            val buffered = nextItem
+            nextItem = null
+            hasNextCalculated = false
+            return buffered
+        }
+        return null
     }
 
     /** Fold from the back. */
     fun <Acc> rfold(init: Acc, f: (Acc, ItemResult<T, E>) -> Acc): Acc {
-        val list = collect()
         var acc = init
-        for (i in list.indices.reversed()) {
-            acc = f(acc, list[i])
+        while (true) {
+            val item = nextBack() ?: break
+            acc = f(acc, item)
         }
         return acc
     }
@@ -109,13 +122,14 @@ class FilterMapOk<T, U, E> internal constructor(
     private val iter: Iterator<ItemResult<T, E>>,
     private val transform: (T) -> U?,
 ) : Iterator<ItemResult<U, E>> {
+    private val source: DoubleEndedSource<ItemResult<T, E>> = DoubleEndedSource(iter)
     private var nextItem: ItemResult<U, E>? = null
     private var hasNextCalculated = false
 
     private fun computeHasNext(): Boolean {
         if (!hasNextCalculated) {
-            while (iter.hasNext()) {
-                val item = iter.next()
+            while (source.hasNext()) {
+                val item = source.nextFront()
                 when (item) {
                     is ItemResult.Ok -> {
                         val mapped = transform(item.value)
@@ -173,18 +187,32 @@ class FilterMapOk<T, U, E> internal constructor(
         return result
     }
 
-    /** Yield the next element from the back if double-ended. */
+    /** Yield the next matching mapped element from the back, or null when exhausted. */
     fun nextBack(): ItemResult<U, E>? {
-        val list = collect()
-        return list.lastOrNull()
+        while (source.hasBack()) {
+            when (val item = source.nextBack()) {
+                is ItemResult.Ok -> {
+                    val mapped = transform(item.value)
+                    if (mapped != null) return ItemResult.Ok(mapped)
+                }
+                is ItemResult.Err -> return ItemResult.Err(item.error)
+            }
+        }
+        if (hasNextCalculated) {
+            val buffered = nextItem
+            nextItem = null
+            hasNextCalculated = false
+            return buffered
+        }
+        return null
     }
 
     /** Fold from the back. */
     fun <Acc> rfold(init: Acc, f: (Acc, ItemResult<U, E>) -> Acc): Acc {
-        val list = collect()
         var acc = init
-        for (i in list.indices.reversed()) {
-            acc = f(acc, list[i])
+        while (true) {
+            val item = nextBack() ?: break
+            acc = f(acc, item)
         }
         return acc
     }

@@ -15,17 +15,14 @@ internal class HeadTail<T>(
     private var tailConsumed: Int = 0
 
     /**
-     * Get the next element and update [head], returning the old head in `Some`.
-     * Returns `null` when the tail is exhausted (only [head] then remains).
+     * Advance [head] from [tail], returning the previous [head].
+     * Caller must ensure `tail.hasNext()` is true.
      */
-    fun next(): T? {
-        if (tail.hasNext()) {
-            val oldHead = head
-            head = tail.next()
-            tailConsumed += 1
-            return oldHead
-        }
-        return null
+    fun advance(): T {
+        val oldHead = head
+        head = tail.next()
+        tailConsumed += 1
+        return oldHead
     }
 
     /** Hints at the size of the sequence, same as the Iterator method. */
@@ -122,9 +119,7 @@ class KMergeBy<T> internal constructor(
         val first = heap[0]
         val result =
             if (first.tail.hasNext()) {
-                val old = first.head
-                first.head = first.tail.next()
-                old
+                first.advance()
             } else {
                 val lastIdx = heap.size - 1
                 val removed = heap[0].head

@@ -9,9 +9,9 @@ public interface Sealed
  *
  * Prefer calling `Itertools.get` instead of calling [index] directly.
  */
-public sealed interface IteratorIndex : Sealed {
+public sealed class IteratorIndex : Sealed {
     /** Returns an adapted iterator for the current index applied to [from]. */
-    public fun <T> index(from: Iterator<T>): Iterator<T>
+    public abstract fun <T> index(from: Iterator<T>): Iterator<T>
 }
 
 private fun <T> Iterator<T>.itTake(n: Int): Iterator<T> {
@@ -30,11 +30,26 @@ private fun <T> Iterator<T>.itTake(n: Int): Iterator<T> {
 
 private fun <T> Iterator<T>.itSkip(n: Int): Iterator<T> {
     var toSkip = if (n < 0) 0 else n
-    while (toSkip > 0 && hasNext()) {
-        next()
-        toSkip -= 1
+    val source = this
+    return object : Iterator<T> {
+        private fun skipPending() {
+            while (toSkip > 0 && source.hasNext()) {
+                source.next()
+                toSkip -= 1
+            }
+        }
+
+        override fun hasNext(): Boolean {
+            skipPending()
+            return source.hasNext()
+        }
+
+        override fun next(): T {
+            skipPending()
+            if (!source.hasNext()) throw NoSuchElementException()
+            return source.next()
+        }
     }
-    return this
 }
 
 /**
@@ -45,7 +60,7 @@ private fun <T> Iterator<T>.itSkip(n: Int): Iterator<T> {
 public data class Range(
     public val start: Int,
     public val end: Int,
-) : IteratorIndex {
+) : IteratorIndex() {
     override fun <T> index(from: Iterator<T>): Iterator<T> = from.itTake(end).itSkip(start)
 }
 
@@ -55,7 +70,7 @@ public data class Range(
 public data class RangeInclusive(
     public val start: Int,
     public val end: Int,
-) : IteratorIndex {
+) : IteratorIndex() {
     override fun <T> index(from: Iterator<T>): Iterator<T> {
         val length =
             if (end == Int.MAX_VALUE) {
@@ -74,14 +89,14 @@ public data class RangeInclusive(
 /** Index by an exclusive prefix range up to [end]. */
 public data class RangeTo(
     public val end: Int,
-) : IteratorIndex {
+) : IteratorIndex() {
     override fun <T> index(from: Iterator<T>): Iterator<T> = from.itTake(end)
 }
 
 /** Index by an inclusive prefix range up to [end]. */
 public data class RangeToInclusive(
     public val end: Int,
-) : IteratorIndex {
+) : IteratorIndex() {
     override fun <T> index(from: Iterator<T>): Iterator<T> {
         check(end != Int.MAX_VALUE) { "RangeToInclusive.index: end must not be Int.MAX_VALUE" }
         return from.itTake(end + 1)
@@ -91,12 +106,12 @@ public data class RangeToInclusive(
 /** Index by a range starting from [start] to the end. */
 public data class RangeFrom(
     public val start: Int,
-) : IteratorIndex {
+) : IteratorIndex() {
     override fun <T> index(from: Iterator<T>): Iterator<T> = from.itSkip(start)
 }
 
 /** Index by a full range. */
-public data object RangeFull : IteratorIndex {
+public data object RangeFull : IteratorIndex() {
     override fun <T> index(from: Iterator<T>): Iterator<T> = from
 }
 

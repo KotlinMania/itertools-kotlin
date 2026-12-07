@@ -8,16 +8,6 @@ import io.github.kotlinmania.itertools.SizeHint
 interface HasCombination<T>
 
 /**
- * Combination type alias.
- */
-typealias Combination<T> = Iterator<T>
-
-/**
- * Item type alias for adaptors.
- */
-typealias Item = Any?
-
-/**
  * An iterator that produces 1-combinations (single element tuples).
  */
 class Tuple1Combination<T>(
@@ -103,23 +93,28 @@ class Tuple2Combination<T>(
 
     /** Returns the size hint for this iterator. */
     fun sizeHint(): SizeHint {
-        val rem = countRemaining()
-        return SizeHint(rem, rem)
+        val rem = countRemainingChecked()
+        return if (rem != null) SizeHint(rem, rem) else SizeHint(Int.MAX_VALUE, null)
     }
 
-    /** Count remaining elements. */
-    fun count(): Int = countRemaining()
+    /** Consumes the iterator and returns the count of remaining elements. */
+    fun count(): Int {
+        val rem = countRemaining()
+        i = items.size
+        j = items.size
+        return rem
+    }
 
-    private fun countRemaining(): Int {
+    private fun countRemainingChecked(): Int? {
         val n = items.size
         if (i >= n) return 0
-        var total = 0
-        if (j < n) total += (n - j)
-        for (idx in (i + 1) until n) {
-            total += (n - idx - 1)
-        }
-        return total
+        val currentRow = if (j < n) (n - j).toLong() else 0L
+        val afterRow = checkedBinomial(n - i - 1, 2) ?: return null
+        val total = currentRow + afterRow.toLong()
+        return if (total > Int.MAX_VALUE) null else total.toInt()
     }
+
+    private fun countRemaining(): Int = countRemainingChecked() ?: Int.MAX_VALUE
 
     /** Fold over elements. */
     fun <B> fold(init: B, f: (B, Pair<T, T>) -> B): B {
@@ -180,34 +175,36 @@ class Tuple3Combination<T>(
 
     /** Returns the size hint for this iterator. */
     fun sizeHint(): SizeHint {
-        val rem = countRemaining()
-        return SizeHint(rem, rem)
+        val rem = countRemainingChecked()
+        return if (rem != null) SizeHint(rem, rem) else SizeHint(Int.MAX_VALUE, null)
     }
 
-    /** Count remaining elements. */
-    fun count(): Int = countRemaining()
+    /** Consumes the iterator and returns the count of remaining elements. */
+    fun count(): Int {
+        val rem = countRemaining()
+        i = items.size
+        j = items.size
+        k = items.size
+        return rem
+    }
 
-    private fun countRemaining(): Int {
+    private fun countRemainingChecked(): Int? {
         val n = items.size
         if (i >= n) return 0
-        var total = 0
-        var curI = i
-        var curJ = j
-        var curK = k
-        while (curI < n) {
-            while (curJ < n) {
-                if (curK < n) {
-                    total += (n - curK)
-                }
-                curJ++
-                curK = curJ + 1
+        var total = 0L
+        if (j < n) {
+            if (k < n) {
+                total += (n - k).toLong()
             }
-            curI++
-            curJ = curI + 1
-            curK = curJ + 1
+            val restOfI = checkedBinomial(n - j - 1, 2) ?: return null
+            total += restOfI.toLong()
         }
-        return total
+        val afterI = checkedBinomial(n - i - 1, 3) ?: return null
+        total += afterI.toLong()
+        return if (total > Int.MAX_VALUE) null else total.toInt()
     }
+
+    private fun countRemaining(): Int = countRemainingChecked() ?: Int.MAX_VALUE
 
     /** Fold over elements. */
     fun <B> fold(init: B, f: (B, Triple<T, T, T>) -> B): B {
@@ -252,31 +249,30 @@ open class BaseTupleKCombination<T>(
 
     /** Returns the size hint for this iterator. */
     fun sizeHint(): SizeHint {
+        val rem = countRemainingChecked()
+        return if (rem != null) SizeHint(rem, rem) else SizeHint(Int.MAX_VALUE, null)
+    }
+
+    /** Consumes the iterator and returns the count of remaining elements. */
+    fun count(): Int {
         val rem = countRemaining()
-        return SizeHint(rem, rem)
+        indices = null
+        return rem
     }
 
-    /** Count remaining elements. */
-    fun count(): Int = countRemaining()
-
-    protected open fun countRemaining(): Int {
+    private fun countRemainingChecked(): Int? {
         val cur = indices ?: return 0
-        var total = 1
-        val cloneIdx = cur.copyOf()
-        while (true) {
-            var p = k - 1
-            while (p >= 0 && cloneIdx[p] == p + items.size - k) {
-                p--
-            }
-            if (p < 0) break
-            cloneIdx[p] = cloneIdx[p] + 1
-            for (j in p + 1 until k) {
-                cloneIdx[j] = cloneIdx[j - 1] + 1
-            }
-            total++
+        val n = items.size
+        var total = 1L
+        for (p in 0 until k) {
+            val term = checkedBinomial(n - 1 - cur[p], k - p) ?: return null
+            total += term.toLong()
+            if (total > Int.MAX_VALUE) return null
         }
-        return total
+        return total.toInt()
     }
+
+    protected open fun countRemaining(): Int = countRemainingChecked() ?: Int.MAX_VALUE
 
     /** Fold over elements. */
     fun <B> fold(init: B, f: (B, List<T>) -> B): B {
@@ -503,7 +499,7 @@ fun <T> tupleCombinations4(iterable: Iterable<T>): Tuple4Combination<T> =
  * Calculates binomial coefficient n choose k safely.
  */
 fun checkedBinomial(n: Int, k: Int): Int? {
-    if (n < k) return 0
+    if (k < 0 || n < 0 || n < k) return 0
     val kSym = minOf(n - k, k)
     var c = 1L
     var curN = n.toLong()

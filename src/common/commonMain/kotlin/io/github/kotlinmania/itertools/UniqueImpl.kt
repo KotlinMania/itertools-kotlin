@@ -1,6 +1,7 @@
 // port-lint: source unique_impl.rs
 package io.github.kotlinmania.itertools
 
+import io.github.kotlinmania.itertools.adaptors.DoubleEndedSource
 import kotlin.jvm.JvmName
 
 /**
@@ -14,15 +15,18 @@ public class UniqueBy<T, V> internal constructor(
     internal val f: (T) -> V,
 ) : Iterator<T> {
     internal val used: HashMap<V, Unit> = HashMap()
+    private val source: DoubleEndedSource<T> = DoubleEndedSource(iter)
     private val buffered: ArrayDeque<T> = ArrayDeque()
+    private var iterConsumed: Int = 0
     private var sourceDrained: Boolean = false
 
     /** Drives the source iterator until either a unique element is buffered or the source is drained. */
     private fun pump(): Boolean {
         if (buffered.isNotEmpty()) return true
         if (sourceDrained) return false
-        while (iter.hasNext()) {
-            val v = iter.next()
+        while (source.hasNext()) {
+            val v = source.nextFront()
+            iterConsumed += 1
             val key = f(v)
             if (used.put(key, Unit) == null) {
                 buffered.addLast(v)
@@ -40,28 +44,59 @@ public class UniqueBy<T, V> internal constructor(
         return buffered.removeFirst()
     }
 
-    /** Equivalent to upstream size hint. */
+    /** Equivalent to upstream size hint, accounting for consumed and buffered items. */
     fun sizeHint(): SizeHint {
+        if (sourceDrained) {
+            return SizeHint(buffered.size, buffered.size)
+        }
         val (lower, upper) = sourceHint
-        val newLow = if (lower > 0 && used.isEmpty()) 1 else 0
-        return SizeHint(newLow, upper)
+        val remLow = maxOf(0, lower - iterConsumed)
+        val remUpper = upper?.let { maxOf(0, it - iterConsumed) }
+        val newLow =
+            if (buffered.isNotEmpty()) {
+                buffered.size
+            } else if (remLow > 0 && used.isEmpty()) {
+                1
+            } else {
+                0
+            }
+        val newUpper = remUpper?.let { it + buffered.size }
+        return SizeHint(newLow, newUpper)
     }
 
     /**
-     * Counts remaining unique elements.
+     * Consumes and counts remaining unique elements.
      */
     fun count(): Int {
         val currentUsed = used.size
-        while (iter.hasNext()) {
-            used[f(iter.next())] = Unit
+        while (source.hasNext()) {
+            val v = source.nextFront()
+            iterConsumed += 1
+            used[f(v)] = Unit
         }
-        return used.size - currentUsed + buffered.size
+        val extra = buffered.size
+        buffered.clear()
+        sourceDrained = true
+        return used.size - currentUsed + extra
     }
 
     /**
-     * Returns the previous unique element from the back if supported.
+     * Returns the previous unique element from the back, or null when exhausted.
      */
-    fun nextBack(): T? = null
+    fun nextBack(): T? {
+        if (!sourceDrained) {
+            while (source.hasBack()) {
+                val v = source.nextBack()
+                iterConsumed += 1
+                val key = f(v)
+                if (used.put(key, Unit) == null) {
+                    return v
+                }
+            }
+            sourceDrained = true
+        }
+        return if (buffered.isNotEmpty()) buffered.removeLast() else null
+    }
 
     companion object {
         fun <T, V> new(iter: Iterator<T>, sourceHint: SizeHint = SizeHint(0, null), f: (T) -> V): UniqueBy<T, V> =

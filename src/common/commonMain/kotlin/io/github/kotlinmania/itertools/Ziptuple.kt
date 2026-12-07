@@ -80,8 +80,16 @@ class Zip2<A, B>(
      */
     fun nextBack(): Pair<A, B>? {
         if (aList == null || bList == null) return null
-        if (aStart >= aEnd || bStart >= bEnd) return null
-        return Pair(aList[--aEnd], bList[--bEnd])
+        if (aStart < aEnd && bStart < bEnd) {
+            return Pair(aList[--aEnd], bList[--bEnd])
+        }
+        val buffered = peeked
+        if (buffered != null) {
+            peeked = null
+            exhausted = true
+            return buffered
+        }
+        return null
     }
 }
 

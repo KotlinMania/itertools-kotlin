@@ -13,6 +13,7 @@ class PeekNth<T>(
     private val sourceHint: SizeHint = SizeHint(0, null),
 ) : PeekingNext<T> {
     private val buf: ArrayDeque<T> = ArrayDeque()
+    private var sourceConsumed: Int = 0
 
     /** Works like the `peek` method in peekable iterators. */
     fun peek(): T? = peekNth(0)
@@ -27,6 +28,7 @@ class PeekNth<T>(
             repeat(unbufferedItems) {
                 if (iter.hasNext()) {
                     buf.addLast(iter.next())
+                    sourceConsumed += 1
                 } else {
                     return if (n in 0 until buf.size) buf[n] else null
                 }
@@ -65,11 +67,13 @@ class PeekNth<T>(
         if (buf.isNotEmpty()) {
             return buf.removeFirst()
         }
-        return iter.next()
+        val item = iter.next()
+        sourceConsumed += 1
+        return item
     }
 
     /** Returns the size hint. */
-    fun sizeHint(): SizeHint = addScalar(sourceHint, buf.size)
+    fun sizeHint(): SizeHint = addScalar(subScalar(sourceHint, sourceConsumed), buf.size)
 
     /** Consumes buffered and underlying elements, folding in iteration order. */
     fun <B> fold(init: B, f: (B, T) -> B): B {
@@ -78,7 +82,9 @@ class PeekNth<T>(
             acc = f(acc, buf.removeFirst())
         }
         while (iter.hasNext()) {
-            acc = f(acc, iter.next())
+            val item = iter.next()
+            sourceConsumed += 1
+            acc = f(acc, item)
         }
         return acc
     }

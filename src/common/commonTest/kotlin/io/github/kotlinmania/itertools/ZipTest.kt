@@ -8,19 +8,40 @@ import kotlin.test.assertNull
 class ZipTest {
     @Test
     fun zipLongestFused() {
-        val a = listOf(1, null, 3, 4)
+        // Real unfused iterator matching upstream Rust tests/zip.rs:
+        // yields 1, then signals exhausted (None), then would yield 3, 4 if polled again.
+        val raw = listOf(1, null, 3, 4)
+        val unfusedA =
+            object : Iterator<Int> {
+                private var idx = 0
+
+                override fun hasNext(): Boolean {
+                    if (idx >= raw.size) return false
+                    if (raw[idx] == null) {
+                        idx += 1
+                        return false
+                    }
+                    return true
+                }
+
+                override fun next(): Int {
+                    val v = raw[idx] ?: throw NoSuchElementException()
+                    idx += 1
+                    return v
+                }
+            }
         val b = listOf(1, 2, 3)
 
         val unfused =
             zipLongest(
-                a.filterNotNull(),
-                b,
+                unfusedA,
+                b.iterator(),
             ).asSequence().toList()
         assertEquals(
             listOf(
                 EitherOrBoth.Both(1, 1),
-                EitherOrBoth.Both(3, 2),
-                EitherOrBoth.Both(4, 3),
+                EitherOrBoth.Right(2),
+                EitherOrBoth.Right(3),
             ),
             unfused,
         )

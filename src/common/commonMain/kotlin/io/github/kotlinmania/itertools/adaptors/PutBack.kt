@@ -1,6 +1,7 @@
 package io.github.kotlinmania.itertools.adaptors
 
 import io.github.kotlinmania.itertools.SizeHint
+import io.github.kotlinmania.itertools.addScalar
 
 /**
  * An iterator adaptor that allows putting back a single item to the front of the iterator.
@@ -60,14 +61,19 @@ class PutBack<T>(
 
     /** Returns the size hint for this iterator. */
     fun sizeHint(): SizeHint {
-        val (lower, upper) = sizeHintOf(iter)
         val x = if (top.isNotEmpty()) 1 else 0
-        return SizeHint(lower + x, upper?.plus(x))
+        return addScalar(sizeHintOf(iter), x)
     }
 
     /** Count remaining elements. */
     fun count(): Int {
-        var c = if (top.isNotEmpty()) 1 else 0
+        var c =
+            if (top.isNotEmpty()) {
+                top.removeFirst()
+                1
+            } else {
+                0
+            }
         while (iter.hasNext()) {
             iter.next()
             c++
@@ -77,7 +83,7 @@ class PutBack<T>(
 
     /** Return the last element. */
     fun last(): T? {
-        var lastVal: T? = if (top.isNotEmpty()) top.first() else null
+        var lastVal: T? = if (top.isNotEmpty()) top.removeFirst() else null
         while (iter.hasNext()) {
             lastVal = iter.next()
         }
@@ -86,6 +92,7 @@ class PutBack<T>(
 
     /** Return the nth element. */
     fun nth(n: Int): T? {
+        if (n < 0) return null
         var rem = n
         if (top.isNotEmpty()) {
             if (rem == 0) {

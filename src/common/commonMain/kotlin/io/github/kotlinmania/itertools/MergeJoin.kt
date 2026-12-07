@@ -140,13 +140,17 @@ class MergeJoinBy<L, R>(
 ) : Iterator<EitherOrBoth<L, R>> {
     private val leftBuf: ArrayDeque<L> = ArrayDeque(1)
     private val rightBuf: ArrayDeque<R> = ArrayDeque(1)
+    private var leftConsumed: Int = 0
+    private var rightConsumed: Int = 0
 
     private fun fillPending() {
         if (leftBuf.isEmpty() && left.hasNext()) {
             leftBuf.addLast(left.next())
+            leftConsumed += 1
         }
         if (rightBuf.isEmpty() && right.hasNext()) {
             rightBuf.addLast(right.next())
+            rightConsumed += 1
         }
     }
 
@@ -186,10 +190,12 @@ class MergeJoinBy<L, R>(
 
     /** Returns the size hint for this iterator. */
     fun sizeHint(): SizeHint {
-        val lower = maxOf(leftHint.lower, rightHint.lower)
+        val leftRem = addScalar(subScalar(leftHint, leftConsumed), leftBuf.size)
+        val rightRem = addScalar(subScalar(rightHint, rightConsumed), rightBuf.size)
+        val lower = maxOf(leftRem.lower, rightRem.lower)
         val upper =
-            if (leftHint.upper != null && rightHint.upper != null) {
-                val sum = leftHint.upper.toLong() + rightHint.upper.toLong()
+            if (leftRem.upper != null && rightRem.upper != null) {
+                val sum = leftRem.upper.toLong() + rightRem.upper.toLong()
                 if (sum > Int.MAX_VALUE.toLong()) null else sum.toInt()
             } else {
                 null
@@ -226,8 +232,11 @@ fun <T> mergeByNew(a: Iterator<T>, b: Iterator<T>, cmp: (T, T) -> Boolean): Merg
 /**
  * Create a `MergeBy` iterator from iterables.
  */
-fun <T> mergeByNew(a: Iterable<T>, b: Iterable<T>, cmp: (T, T) -> Boolean): MergeBy<T> =
-    MergeBy(a.iterator(), b.iterator(), cmp)
+fun <T> mergeByNew(a: Iterable<T>, b: Iterable<T>, cmp: (T, T) -> Boolean): MergeBy<T> {
+    val lHint = if (a is Collection<*>) SizeHint(a.size, a.size) else SizeHint(0, null)
+    val rHint = if (b is Collection<*>) SizeHint(b.size, b.size) else SizeHint(0, null)
+    return MergeBy(a.iterator(), b.iterator(), cmp, lHint, rHint)
+}
 
 /**
  * Create an iterator that merges elements in `i` and `j`.

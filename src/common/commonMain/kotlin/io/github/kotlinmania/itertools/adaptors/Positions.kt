@@ -9,14 +9,15 @@ class Positions<T>(
     private val iter: Iterator<T>,
     private val predicate: (T) -> Boolean,
 ) : Iterator<Int> {
+    private val source: DoubleEndedSource<T> = DoubleEndedSource(iter)
     private var currentIndex = 0
     private var nextIndex: Int? = null
     private var hasNextCalculated = false
 
     private fun computeHasNext(): Boolean {
         if (!hasNextCalculated) {
-            while (iter.hasNext()) {
-                val item = iter.next()
+            while (source.hasNext()) {
+                val item = source.nextFront()
                 val idx = currentIndex
                 currentIndex++
                 if (predicate(item)) {
@@ -48,24 +49,30 @@ class Positions<T>(
         return SizeHint(0, upper)
     }
 
-    /** Yield the previous matching position from the back. */
+    /** Yield the previous matching position from the back, or null when exhausted. */
     fun nextBack(): Int? {
-        val list = mutableListOf<Int>()
-        while (hasNext()) {
-            list.add(next())
+        while (source.hasBack()) {
+            val backIdx = currentIndex + source.remainingCountForBack() - 1
+            val item = source.nextBack()
+            if (predicate(item)) {
+                return backIdx
+            }
         }
-        return list.lastOrNull()
+        if (hasNextCalculated) {
+            val buffered = nextIndex
+            nextIndex = null
+            hasNextCalculated = false
+            return buffered
+        }
+        return null
     }
 
     /** Fold over matching positions from the back. */
     fun <B> rfold(init: B, f: (B, Int) -> B): B {
-        val list = mutableListOf<Int>()
-        while (hasNext()) {
-            list.add(next())
-        }
         var acc = init
-        for (i in list.indices.reversed()) {
-            acc = f(acc, list[i])
+        while (true) {
+            val idx = nextBack() ?: break
+            acc = f(acc, idx)
         }
         return acc
     }

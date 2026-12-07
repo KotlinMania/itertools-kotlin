@@ -10,23 +10,34 @@ class RepeatN<A>(
     internal var elt: A?,
     private var n: Int,
 ) : PeekingNext<A> {
-    override fun hasNext(): Boolean = n > 0
-
-    override fun next(): A {
-        val elt = this.elt ?: throw NoSuchElementException("RepeatN exhausted")
-        if (n > 1) {
-            n -= 1
-            return elt
-        } else {
+    init {
+        if (n <= 0) {
             n = 0
-            this.elt = null
-            return elt
+            elt = null
         }
     }
 
+    override fun hasNext(): Boolean = n > 0
+
+    @Suppress("UNCHECKED_CAST")
+    override fun next(): A {
+        if (n <= 0) throw NoSuchElementException("RepeatN exhausted")
+        val value = this.elt as A
+        if (n > 1) {
+            n -= 1
+            return value
+        } else {
+            n = 0
+            this.elt = null
+            return value
+        }
+    }
+
+    @Suppress("UNCHECKED_CAST")
     override fun peekingNext(accept: (A) -> Boolean): A? {
-        val current = elt ?: return null
-        if (n > 0 && accept(current)) {
+        if (n <= 0) return null
+        val current = this.elt as A
+        if (accept(current)) {
             return next()
         }
         return null
@@ -43,16 +54,17 @@ class RepeatN<A>(
     }
 
     /** Fold over the remaining elements, consuming the iterator. */
+    @Suppress("UNCHECKED_CAST")
     fun <B> fold(init: B, f: (B, A) -> B): B {
-        val elt = this.elt
-        if (elt != null && n > 0) {
+        if (n > 0) {
+            val value = this.elt as A
             var acc = init
             repeat(n - 1) {
-                acc = f(acc, elt)
+                acc = f(acc, value)
             }
             n = 0
             this.elt = null
-            return f(acc, elt)
+            return f(acc, value)
         }
         return init
     }
@@ -69,7 +81,7 @@ class RepeatN<A>(
 
 /** Create an iterator that produces `n` repetitions of `element`. */
 fun <A> repeatN(element: A, n: Int): RepeatN<A> =
-    if (n == 0) {
+    if (n <= 0) {
         RepeatN(elt = null, n = 0)
     } else {
         RepeatN(

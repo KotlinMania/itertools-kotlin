@@ -1,6 +1,7 @@
 // port-lint: source duplicates_impl.rs
 package io.github.kotlinmania.itertools
 
+import io.github.kotlinmania.itertools.adaptors.DoubleEndedSource
 import kotlin.jvm.JvmName
 
 /**
@@ -134,14 +135,15 @@ public class DuplicatesBy<T, K> internal constructor(
     }
 
     internal val meta: Meta<K, T> = Meta(keyMethod)
+    private val source: DoubleEndedSource<T> = DoubleEndedSource(iter)
     private val buffered: ArrayDeque<T> = ArrayDeque()
     private var iterConsumed: Int = 0
 
     /** Drives the source iterator until either a duplicate is buffered or the source is drained. */
     private fun pump(): Boolean {
         if (buffered.isNotEmpty()) return true
-        while (iter.hasNext()) {
-            val v = iter.next()
+        while (source.hasNext()) {
+            val v = source.nextFront()
             iterConsumed += 1
             val emitted = meta.filter(v)
             if (emitted.isNotEmpty()) {
@@ -159,8 +161,18 @@ public class DuplicatesBy<T, K> internal constructor(
         return buffered.removeFirst()
     }
 
-    /** Returns the next element from the back if supported, or null. */
-    fun nextBack(): T? = if (hasNext()) next() else null
+    /** Returns the next duplicate element from the back, or null when exhausted. */
+    fun nextBack(): T? {
+        while (source.hasBack()) {
+            val v = source.nextBack()
+            iterConsumed += 1
+            val emitted = meta.filter(v)
+            if (emitted.isNotEmpty()) {
+                return emitted.removeFirst()
+            }
+        }
+        return if (buffered.isNotEmpty()) buffered.removeLast() else null
+    }
 
     /** Equivalent to upstream size hint. */
     fun sizeHint(): SizeHint {

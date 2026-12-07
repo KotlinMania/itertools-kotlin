@@ -55,7 +55,8 @@ class CoalesceBy<T>(
         var accum: T =
             if (hasLast) {
                 hasLast = false
-                val l = last!!
+                @Suppress("UNCHECKED_CAST")
+                val l = last as T
                 last = null
                 l
             } else {
@@ -244,7 +245,7 @@ class DedupByWithCount<T>(
         var accum: Pair<Int, T> =
             if (hasLast) {
                 hasLast = false
-                val l = last!!
+                val l = checkNotNull(last)
                 last = null
                 l
             } else {
