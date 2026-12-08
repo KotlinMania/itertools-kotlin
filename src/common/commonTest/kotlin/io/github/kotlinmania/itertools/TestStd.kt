@@ -244,19 +244,19 @@ class TestStd {
 
     @Test
     fun sortedBy() {
-        val sc = listOf(3, 4, 1, 2).sortedWith { a: Int, b: Int -> a.compareTo(b) }
+        val sc = listOf(3, 4, 1, 2).iterator().sortedBy(Comparator { a, b -> a.compareTo(b) })
         assertEquals(listOf(1, 2, 3, 4), sc)
 
-        val v = (0 until 5).sortedWith { a: Int, b: Int -> b.compareTo(a) }
+        val v = (0 until 5).iterator().sortedBy(Comparator { a, b -> b.compareTo(a) })
         assertEquals(listOf(4, 3, 2, 1, 0), v)
     }
 
     @Test
     fun sortedByKey() {
-        val sc = listOf(3, 4, 1, 2).sortedBy { it }
+        val sc = listOf(3, 4, 1, 2).iterator().sortedByKey { it }
         assertEquals(listOf(1, 2, 3, 4), sc)
 
-        val v = (0 until 5).sortedBy { -it }
+        val v = (0 until 5).iterator().sortedByKey { -it }
         assertEquals(listOf(4, 3, 2, 1, 0), v)
     }
 

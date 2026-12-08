@@ -23,23 +23,23 @@ class TestCore {
 
     @Test
     fun product0() {
-        val prod = listOf(Unit).iterator()
-        assertEquals(1, prod.asSequence().count())
+        val prod = emptyList<List<Int>>().multiCartesianProduct()
+        assertEquals(listOf(emptyList()), prod.asSequence().toList())
     }
 
     @Test
     fun iproduct1() {
         val s = listOf('α', 'β')
-        val prod = s.iterator()
-        assertEquals('α', prod.next())
-        assertEquals('β', prod.next())
+        val prod = listOf(s).multiCartesianProduct()
+        assertEquals(listOf('α'), prod.next())
+        assertEquals(listOf('β'), prod.next())
         assertFalse(prod.hasNext())
     }
 
     @Test
     fun product2() {
         val s = listOf('α', 'β')
-        val prod = s.cartesianProduct(listOf(0, 1))
+        val prod = iproduct(s, listOf(0, 1))
         assertEquals(Pair('α', 0), prod.next())
         assertEquals(Pair('α', 1), prod.next())
         assertEquals(Pair('β', 0), prod.next())

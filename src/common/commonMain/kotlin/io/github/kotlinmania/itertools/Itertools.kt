@@ -332,23 +332,25 @@ fun <T> Iterable<Iterable<T>>.kmergeBy(first: (T, T) -> Boolean): KMergeBy<T> =
 /**
  * Return an iterator adaptor that iterates over the cartesian product of two iterators.
  */
-fun <A, B> Iterator<A>.cartesianProduct(other: Iterator<B>): Iterator<Pair<A, B>> {
-    val bList = other.asSequence().toList()
-    val aList = this.asSequence().toList()
-    return sequence {
-        for (a in aList) {
+fun <A, B> Iterator<A>.cartesianProduct(other: Iterator<B>): Iterator<Pair<A, B>> =
+    sequence {
+        if (!hasNext()) return@sequence
+        val bList = other.asSequence().toList()
+        if (bList.isEmpty()) return@sequence
+        while (hasNext()) {
+            val a = next()
             for (b in bList) {
                 yield(Pair(a, b))
             }
         }
     }.iterator()
-}
 
 /**
  * Return an iterator adaptor that iterates over the cartesian product of two iterables.
  */
 fun <A, B> Iterable<A>.cartesianProduct(other: Iterable<B>): Iterator<Pair<A, B>> =
-    iterator().cartesianProduct(other.iterator())
+    io.github.kotlinmania.itertools.adaptors
+        .cartesianProduct(this, other)
 
 /**
  * Return an iterator adaptor that iterates over the cartesian product of multiple iterables.
@@ -842,51 +844,51 @@ fun <T> Iterable<T>.fold1(f: (T, T) -> T): T? =
  * Tree reduce combining adjacent elements in a balanced binary tree fashion.
  */
 fun <T> Iterator<T>.treeReduce(f: (T, T) -> T): T? {
-    fun inner0(it: Iterator<T>): Result<T, T?> {
-        if (!it.hasNext()) return Result.Err(null)
+    fun inner0(it: Iterator<T>): TreeState<T> {
+        if (!it.hasNext()) return TreeState.Empty
         val a = it.next()
-        if (!it.hasNext()) return Result.Err(a)
+        if (!it.hasNext()) return TreeState.Partial(a)
         val b = it.next()
-        return Result.Ok(f(a, b))
+        return TreeState.Complete(f(a, b))
     }
 
-    fun inner(stop: Int, it: Iterator<T>): Result<T, T?> {
+    fun inner(stop: Int, it: Iterator<T>): TreeState<T> {
         val first = inner0(it)
         var x =
             when (first) {
-                is Result.Ok -> first.value
-                is Result.Err -> return first
+                is TreeState.Complete -> first.value
+                is TreeState.Partial -> return first
+                TreeState.Empty -> return first
             }
         for (height in 0 until stop) {
             val next = if (height == 0) inner0(it) else inner(height, it)
             when (next) {
-                is Result.Ok -> x = f(x, next.value)
-                is Result.Err -> {
-                    val y = next.value
-                    return if (y == null) Result.Err(x) else Result.Err(f(x, y))
-                }
+                is TreeState.Complete -> x = f(x, next.value)
+                is TreeState.Partial -> return TreeState.Partial(f(x, next.value))
+                TreeState.Empty -> return TreeState.Partial(x)
             }
         }
-        return Result.Ok(x)
+        return TreeState.Complete(x)
     }
 
     return when (val res = inner(Int.MAX_VALUE, this)) {
-        is Result.Ok -> res.value
-        is Result.Err -> res.value
+        is TreeState.Complete -> res.value
+        is TreeState.Partial -> res.value
+        TreeState.Empty -> null
     }
 }
 
-private sealed class Result<out T, out E> {
-    data class Ok<out T>(
+private sealed class TreeState<out T> {
+    data class Complete<out T>(
         val value: T,
-    ) : Result<T, Nothing>()
+    ) : TreeState<T>()
 
-    data class Err<out E>(
-        val value: E,
-    ) : Result<Nothing, E>()
+    data class Partial<out T>(
+        val value: T,
+    ) : TreeState<T>()
+
+    data object Empty : TreeState<Nothing>()
 }
-
-private typealias State<T> = Result<T, T?>
 
 /**
  * Synonym for [treeReduce].
@@ -1133,7 +1135,7 @@ fun <T : Comparable<T>> Iterable<T>.kLargest(k: Int): List<T> =
  * Sort the [k] largest elements using a comparator.
  */
 fun <T> Iterator<T>.kLargestBy(k: Int, cmp: (T, T) -> Int): List<T> =
-    kSmallestGeneral(this, k, Comparator { a, b -> -cmp(a, b) })
+    kSmallestGeneral(this, k, Comparator { a, b -> cmp(b, a) })
 
 /**
  * Sort the [k] largest elements using a comparator.
@@ -1169,7 +1171,7 @@ fun <T : Comparable<T>> Iterable<T>.kLargestRelaxed(k: Int): List<T> =
  * Sort the [k] largest elements relaxing memory using a comparator.
  */
 fun <T> Iterator<T>.kLargestRelaxedBy(k: Int, cmp: (T, T) -> Int): List<T> =
-    kSmallestRelaxedGeneral(this, k, Comparator { a, b -> -cmp(a, b) })
+    kSmallestRelaxedGeneral(this, k, Comparator { a, b -> cmp(b, a) })
 
 /**
  * Sort the [k] largest elements relaxing memory using a comparator.
@@ -1302,13 +1304,14 @@ fun <T, K : Comparable<K>> Iterable<T>.positionMaxByKey(key: (T) -> K): Int? =
 /**
  * Return the position of the maximum element using a comparator.
  */
+@Suppress("UNCHECKED_CAST")
 fun <T> Iterator<T>.positionMaxBy(cmp: (T, T) -> Int): Int? {
     var maxIdx: Int? = null
     var maxVal: T? = null
     var idx = 0
     while (hasNext()) {
         val item = next()
-        if (maxVal == null || cmp(item, maxVal) >= 0) {
+        if (maxIdx == null || cmp(item, maxVal as T) >= 0) {
             maxVal = item
             maxIdx = idx
         }
@@ -1374,13 +1377,14 @@ fun <T, K : Comparable<K>> Iterable<T>.positionMinByKey(key: (T) -> K): Int? =
 /**
  * Return the position of the minimum element using a comparator.
  */
+@Suppress("UNCHECKED_CAST")
 fun <T> Iterator<T>.positionMinBy(cmp: (T, T) -> Int): Int? {
     var minIdx: Int? = null
     var minVal: T? = null
     var idx = 0
     while (hasNext()) {
         val item = next()
-        if (minVal == null || cmp(item, minVal) < 0) {
+        if (minIdx == null || cmp(item, minVal as T) < 0) {
             minVal = item
             minIdx = idx
         }
@@ -1597,7 +1601,16 @@ fun <A, B, C> Iterable<Triple<A, B, C>>.multiunzip(): Triple<List<A>, List<B>, L
 /**
  * Return the length of the iterator or a [SizeHint] if not known exactly.
  */
-fun <T> Iterator<T>.tryLen(): ItemResult<Int, SizeHint> = ItemResult.Err(SizeHint(0, null))
+fun <T> Iterator<T>.tryLen(): ItemResult<Int, SizeHint> {
+    val sh =
+        io.github.kotlinmania.itertools.adaptors
+            .sizeHintOf(this)
+    return if (sh.upper != null && sh.lower == sh.upper) {
+        ItemResult.Ok(sh.lower)
+    } else {
+        ItemResult.Err(sh)
+    }
+}
 
 /**
  * Return the element at the given index in the iterator, or `null` if the index is out of bounds.
@@ -1622,6 +1635,7 @@ fun <T> Iterable<T>.get(index: Int): T? = iterator().get(index)
  * Advances the iterator and returns the next items grouped in a list of size [n], or `null` if not enough elements remain.
  */
 fun <T> Iterator<T>.nextArray(n: Int): List<T>? {
+    if (n < 0) return null
     val list = ArrayList<T>(n)
     repeat(n) {
         if (!hasNext()) return null
@@ -1795,7 +1809,12 @@ fun <T> Iterable<T>.duplicates(): Duplicates<T> =
  */
 fun <T, K> Iterator<T>.duplicatesBy(f: (T) -> K): DuplicatesBy<T, K> =
     io.github.kotlinmania.itertools
-        .duplicatesBy(this, SizeHint(0, null), f)
+        .duplicatesBy(
+            this,
+            io.github.kotlinmania.itertools.adaptors
+                .sizeHintOf(this),
+            f,
+        )
 
 /**
  * Filter duplicate elements from this iterable, keeping only elements seen more than once, compared by key produced by [f].
@@ -1823,7 +1842,12 @@ fun <T> Iterable<T>.unique(): Unique<T> =
  */
 fun <T, V> Iterator<T>.uniqueBy(f: (T) -> V): UniqueBy<T, V> =
     io.github.kotlinmania.itertools
-        .uniqueBy(this, SizeHint(0, null), f)
+        .uniqueBy(
+            this,
+            io.github.kotlinmania.itertools.adaptors
+                .sizeHintOf(this),
+            f,
+        )
 
 /**
  * Return an iterator adaptor that filters out elements that have already been produced once, comparing using the key returned by [f].

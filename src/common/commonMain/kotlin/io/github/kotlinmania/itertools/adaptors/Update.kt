@@ -9,13 +9,15 @@ class Update<T>(
     private val iter: Iterator<T>,
     private val action: (T) -> Unit,
 ) : Iterator<T> {
-    override fun hasNext(): Boolean = iter.hasNext()
+    private val source: DoubleEndedSource<T> = DoubleEndedSource(iter)
+
+    override fun hasNext(): Boolean = source.hasNext()
 
     override fun next(): T {
-        if (!hasNext()) {
+        if (!source.hasNext()) {
             throw NoSuchElementException("Update exhausted")
         }
-        val item = iter.next()
+        val item = source.nextFront()
         action(item)
         return item
     }
@@ -27,9 +29,7 @@ class Update<T>(
     fun <Acc> fold(init: Acc, g: (Acc, T) -> Acc): Acc {
         var acc = init
         while (hasNext()) {
-            val item = iter.next()
-            action(item)
-            acc = g(acc, item)
+            acc = g(acc, next())
         }
         return acc
     }
@@ -43,10 +43,12 @@ class Update<T>(
         return result
     }
 
-    /** Yield the previous element from the back. */
+    /** Yield the previous element from the back after applying [action], or null when exhausted. */
     fun nextBack(): T? {
-        val list = collect()
-        return list.lastOrNull()
+        if (!source.hasBack()) return null
+        val item = source.nextBack()
+        action(item)
+        return item
     }
 }
 

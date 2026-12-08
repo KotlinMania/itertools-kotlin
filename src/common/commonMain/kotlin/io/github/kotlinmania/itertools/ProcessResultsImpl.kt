@@ -1,7 +1,10 @@
 // port-lint: source process_results_impl.rs
 package io.github.kotlinmania.itertools
 
+import io.github.kotlinmania.itertools.adaptors.DoubleEndedSource
+
 internal class ErrorHolder<E> {
+    var hasError: Boolean = false
     var error: E? = null
 }
 
@@ -12,29 +15,23 @@ internal class ErrorHolder<E> {
  * Used by [processResults].
  */
 class ProcessResults<T, E> internal constructor(
-    private val iter: Iterator<ItemResult<T, E>>,
+    iter: Iterator<ItemResult<T, E>>,
     private val errorHolder: ErrorHolder<E>,
 ) : Iterator<T> {
+    private val source: DoubleEndedSource<ItemResult<T, E>> = DoubleEndedSource(iter)
     private val nextQueue: ArrayDeque<T> = ArrayDeque(1)
 
     private fun advance() {
-        if (nextQueue.isNotEmpty() || errorHolder.error != null) return
-        if (!iter.hasNext()) return
-        val item = nextBody(iter.next())
-        if (item != null) {
-            nextQueue.addLast(item)
+        if (nextQueue.isNotEmpty() || errorHolder.hasError) return
+        if (!source.hasNext()) return
+        when (val item = source.nextFront()) {
+            is ItemResult.Ok -> nextQueue.addLast(item.value)
+            is ItemResult.Err -> {
+                errorHolder.hasError = true
+                errorHolder.error = item.error
+            }
         }
     }
-
-    private fun nextBody(item: ItemResult<T, E>?): T? =
-        when (item) {
-            is ItemResult.Ok -> item.value
-            is ItemResult.Err -> {
-                errorHolder.error = item.error
-                null
-            }
-            null -> null
-        }
 
     override fun hasNext(): Boolean {
         advance()
@@ -61,18 +58,40 @@ class ProcessResults<T, E> internal constructor(
         return acc
     }
 
-    /** Returns the next element from the back if available. */
+    /** Returns the next element from the back, stopping on `Err`, or null when exhausted. */
     fun nextBack(): T? {
-        if (!hasNext()) return null
-        return next()
+        if (errorHolder.hasError) return null
+        if (source.hasBack()) {
+            return when (val item = source.nextBack()) {
+                is ItemResult.Ok -> item.value
+                is ItemResult.Err -> {
+                    errorHolder.hasError = true
+                    errorHolder.error = item.error
+                    null
+                }
+            }
+        }
+        return if (nextQueue.isNotEmpty()) nextQueue.removeLast() else null
     }
 
     /** Folds elements in reverse order. */
     fun <B> rfold(init: B, f: (B, T) -> B): B {
-        val items = asSequence().toList()
         var acc = init
-        for (i in items.indices.reversed()) {
-            acc = f(acc, items[i])
+        while (!errorHolder.hasError && (source.hasBack() || nextQueue.isNotEmpty())) {
+            val item =
+                if (source.hasBack()) {
+                    when (val res = source.nextBack()) {
+                        is ItemResult.Ok -> res.value
+                        is ItemResult.Err -> {
+                            errorHolder.hasError = true
+                            errorHolder.error = res.error
+                            break
+                        }
+                    }
+                } else {
+                    nextQueue.removeLast()
+                }
+            acc = f(acc, item)
         }
         return acc
     }
@@ -82,6 +101,7 @@ class ProcessResults<T, E> internal constructor(
  * “Lift” a function of the values of an iterator so that it can process
  * an iterator of [ItemResult] values instead.
  */
+@Suppress("UNCHECKED_CAST")
 fun <T, E, R> processResults(
     iterable: Iterable<ItemResult<T, E>>,
     processor: (Iterator<T>) -> R,
@@ -89,9 +109,8 @@ fun <T, E, R> processResults(
     val errorHolder = ErrorHolder<E>()
     val pr = ProcessResults(iterable.iterator(), errorHolder)
     val result = processor(pr)
-    val err = errorHolder.error
-    return if (err != null) {
-        ItemResult.Err(err)
+    return if (errorHolder.hasError) {
+        ItemResult.Err(errorHolder.error as E)
     } else {
         ItemResult.Ok(result)
     }
@@ -101,6 +120,7 @@ fun <T, E, R> processResults(
  * “Lift” a function of the values of an iterator so that it can process
  * an iterator of [ItemResult] values instead.
  */
+@Suppress("UNCHECKED_CAST")
 fun <T, E, R> processResults(
     iterator: Iterator<ItemResult<T, E>>,
     processor: (Iterator<T>) -> R,
@@ -108,9 +128,8 @@ fun <T, E, R> processResults(
     val errorHolder = ErrorHolder<E>()
     val pr = ProcessResults(iterator, errorHolder)
     val result = processor(pr)
-    val err = errorHolder.error
-    return if (err != null) {
-        ItemResult.Err(err)
+    return if (errorHolder.hasError) {
+        ItemResult.Err(errorHolder.error as E)
     } else {
         ItemResult.Ok(result)
     }

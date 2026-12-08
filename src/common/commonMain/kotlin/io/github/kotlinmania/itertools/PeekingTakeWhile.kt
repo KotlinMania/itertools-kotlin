@@ -32,7 +32,11 @@ class PeekableIterator<T>(
     }
 
     override fun peekingNext(accept: (T) -> Boolean): T? {
-        val item = peek() ?: return null
+        if (peeked.isEmpty() && iter.hasNext()) {
+            peeked.addLast(iter.next())
+        }
+        if (peeked.isEmpty()) return null
+        val item = peeked.first()
         if (accept(item)) {
             return next()
         }
@@ -73,8 +77,13 @@ class PeekingTakeWhile<T>(
 ) : PeekingNext<T> {
     private val peeked: ArrayDeque<T> = ArrayDeque(1)
 
-    override fun peekingNext(accept: (T) -> Boolean): T? =
-        iter.peekingNext { predicate(it) && accept(it) }
+    override fun peekingNext(accept: (T) -> Boolean): T? {
+        if (peeked.isNotEmpty()) {
+            val buffered = peeked.first()
+            return if (accept(buffered)) peeked.removeFirst() else null
+        }
+        return iter.peekingNext { predicate(it) && accept(it) }
+    }
 
     override fun hasNext(): Boolean {
         if (peeked.isEmpty()) {

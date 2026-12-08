@@ -13,6 +13,7 @@ class MultiPeek<T>(
 ) : PeekingNext<T> {
     private val buf: ArrayDeque<T> = ArrayDeque()
     private var index: Int = 0
+    private var sourceConsumed: Int = 0
 
     /** Reset the peeking cursor. */
     fun resetPeek() {
@@ -31,6 +32,7 @@ class MultiPeek<T>(
             } else {
                 if (iter.hasNext()) {
                     val item = iter.next()
+                    sourceConsumed += 1
                     buf.addLast(item)
                     item
                 } else {
@@ -63,11 +65,13 @@ class MultiPeek<T>(
         if (buf.isNotEmpty()) {
             return buf.removeFirst()
         }
-        return iter.next()
+        val item = iter.next()
+        sourceConsumed += 1
+        return item
     }
 
     /** Hints at the size of the iterator. */
-    fun sizeHint(): SizeHint = addScalar(sourceHint, buf.size)
+    fun sizeHint(): SizeHint = addScalar(subScalar(sourceHint, sourceConsumed), buf.size)
 
     /**
      * Consumes the adaptor with a left fold.
@@ -78,7 +82,9 @@ class MultiPeek<T>(
             acc = operation(acc, buf.removeFirst())
         }
         while (iter.hasNext()) {
-            acc = operation(acc, iter.next())
+            val item = iter.next()
+            sourceConsumed += 1
+            acc = operation(acc, item)
         }
         return acc
     }

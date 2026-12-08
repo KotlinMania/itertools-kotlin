@@ -21,8 +21,9 @@ class TupleCombinationsTest {
     @Test
     fun testTuple2Combinations() {
         val v = listOf(1, 2, 3, 4)
+        assertEquals(6, tupleCombinations2(v).count())
         val comb = tupleCombinations2(v)
-        assertEquals(6, comb.count())
+        assertEquals(SizeHint(6, 6), comb.sizeHint())
         val list = comb.asSequence().toList()
         assertEquals(
             listOf(
@@ -40,8 +41,9 @@ class TupleCombinationsTest {
     @Test
     fun testTuple3Combinations() {
         val v = listOf(1, 2, 3, 4)
+        assertEquals(4, tupleCombinations3(v).count())
         val comb = tupleCombinations3(v)
-        assertEquals(4, comb.count())
+        assertEquals(SizeHint(4, 4), comb.sizeHint())
         val list = comb.asSequence().toList()
         assertEquals(
             listOf(
@@ -57,10 +59,16 @@ class TupleCombinationsTest {
     @Test
     fun testTuple4Combinations() {
         val v = listOf(1, 2, 3, 4, 5)
+        assertEquals(
+            5,
+            io.github.kotlinmania.itertools.adaptors
+                .tupleCombinations4(v)
+                .count(),
+        )
         val comb =
             io.github.kotlinmania.itertools.adaptors
                 .tupleCombinations4(v)
-        assertEquals(5, comb.count())
+        assertEquals(SizeHint(5, 5), comb.sizeHint())
         val list = comb.asSequence().toList()
         assertEquals(5, list.size)
         assertEquals(listOf(1, 2, 3, 4), list[0])

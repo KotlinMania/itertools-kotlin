@@ -39,21 +39,21 @@ open class MapSpecialCase<T, Out>(
     val iter: Iterator<T>,
     val f: MapSpecialCaseFn<T, Out>,
 ) : Iterator<Out> {
-    override fun hasNext(): Boolean = iter.hasNext()
+    private val source: DoubleEndedSource<T> = DoubleEndedSource(iter)
+
+    override fun hasNext(): Boolean = source.hasNext()
 
     override fun next(): Out {
-        if (!hasNext()) {
+        if (!source.hasNext()) {
             throw NoSuchElementException("MapSpecialCase exhausted")
         }
-        return f.call(iter.next())
+        return f.call(source.nextFront())
     }
 
     /** Clone this iterator adaptor. */
     fun clone(): MapSpecialCase<T, Out> = MapSpecialCase(iter, f)
 
-    fun sizeHint(): io.github.kotlinmania.itertools.SizeHint =
-        io.github.kotlinmania.itertools
-            .SizeHint(0, null)
+    fun sizeHint(): io.github.kotlinmania.itertools.SizeHint = sizeHintOf(iter)
 
     fun <Acc> fold(init: Acc, foldF: (Acc, Out) -> Acc): Acc {
         var acc = init
@@ -66,8 +66,8 @@ open class MapSpecialCase<T, Out>(
     fun collect(): List<Out> = asSequence().toList()
 
     fun nextBack(): Out? {
-        if (!hasNext()) return null
-        return next()
+        if (!source.hasBack()) return null
+        return f.call(source.nextBack())
     }
 }
 

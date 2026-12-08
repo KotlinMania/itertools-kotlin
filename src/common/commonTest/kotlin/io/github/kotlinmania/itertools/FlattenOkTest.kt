@@ -51,13 +51,12 @@ class FlattenOkTest {
                 ItemResult.Ok(1),
                 ItemResult.Ok(0),
             )
-        // Compare with list reversed
-        val actualList =
-            mixData()
-                .flattenOk()
-                .asSequence()
-                .toList()
-                .reversed()
+        val iter = mixData().flattenOk()
+        val actualList = mutableListOf<ItemResult<Int, Boolean>>()
+        while (true) {
+            val item = iter.nextBack() ?: break
+            actualList.add(item)
+        }
         assertEquals(expected, actualList)
     }
 
@@ -69,14 +68,24 @@ class FlattenOkTest {
 
     @Test
     fun flattenOkCollectMixedReverse() {
-        val result =
-            mixData()
-                .flattenOk()
-                .asSequence()
-                .toList()
-                .reversed()
-                .iterator()
-                .collectResult()
+        val iter = mixData().flattenOk()
+        val reversedIter =
+            object : Iterator<ItemResult<Int, Boolean>> {
+                private var buffered: ItemResult<Int, Boolean>? = null
+
+                override fun hasNext(): Boolean {
+                    if (buffered == null) buffered = iter.nextBack()
+                    return buffered != null
+                }
+
+                override fun next(): ItemResult<Int, Boolean> {
+                    if (!hasNext()) throw NoSuchElementException()
+                    val v = checkNotNull(buffered)
+                    buffered = null
+                    return v
+                }
+            }
+        val result = reversedIter.collectResult()
         assertEquals(ItemResult.Err(true), result)
     }
 
@@ -88,14 +97,24 @@ class FlattenOkTest {
 
     @Test
     fun flattenOkCollectOkReverse() {
-        val result =
-            okData()
-                .flattenOk()
-                .asSequence()
-                .toList()
-                .reversed()
-                .iterator()
-                .collectResult()
+        val iter = okData().flattenOk()
+        val reversedIter =
+            object : Iterator<ItemResult<Int, Boolean>> {
+                private var buffered: ItemResult<Int, Boolean>? = null
+
+                override fun hasNext(): Boolean {
+                    if (buffered == null) buffered = iter.nextBack()
+                    return buffered != null
+                }
+
+                override fun next(): ItemResult<Int, Boolean> {
+                    if (!hasNext()) throw NoSuchElementException()
+                    val v = checkNotNull(buffered)
+                    buffered = null
+                    return v
+                }
+            }
+        val result = reversedIter.collectResult()
         assertEquals(ItemResult.Ok((0 until 6).toList().reversed()), result)
     }
 }

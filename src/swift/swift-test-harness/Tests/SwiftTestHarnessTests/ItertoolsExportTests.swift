@@ -38,6 +38,10 @@ struct ItertoolsExportTests {
         #expect(combined.lower == 5)
         #expect(combined.upper == 12)
 
+        let product = mul(a: left, b: right)
+        #expect(product.lower == 6)
+        #expect(product.upper == 35)
+
         let unbounded = SizeHint(lower: 4, upper: nil)
         let shifted = addScalar(sh: unbounded, x: 3)
         #expect(shifted.lower == 7)
@@ -45,5 +49,27 @@ struct ItertoolsExportTests {
 
         #expect(addThenDiv(n: 7, a: 2, d: 3) == 3)
         #expect(addThenDiv(n: 7, a: 2, d: 0) == nil)
+    }
+
+    @Test("IteratorIndex sealed class variants export cleanly to Swift")
+    func testIteratorIndexSealedClass() {
+        let range = ItertoolsKotlin.Range(start: 1, end: 4)
+        #expect(range.start == 1)
+        #expect(range.end == 4)
+
+        let inclusive = ItertoolsKotlin.RangeInclusive(start: 2, end: 5)
+        #expect(inclusive.start == 2)
+        #expect(inclusive.end == 5)
+
+        let full = ItertoolsKotlin.RangeFull.shared
+        let fullAgain = ItertoolsKotlin.RangeFull.shared
+        #expect(full == fullAgain)
+    }
+
+    @Test("checkedBinomial handles valid, negative, and overflow cases via Swift Export")
+    func testCheckedBinomial() {
+        #expect(ItertoolsKotlin.adaptors.checkedBinomial(n: 10, k: 3) == 120)
+        #expect(ItertoolsKotlin.adaptors.checkedBinomial(n: 5, k: -1) == 0)
+        #expect(ItertoolsKotlin.adaptors.checkedBinomial(n: 100, k: 12) == nil)
     }
 }

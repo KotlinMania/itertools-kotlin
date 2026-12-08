@@ -1,6 +1,8 @@
 // port-lint: source flatten_ok.rs
 package io.github.kotlinmania.itertools
 
+import io.github.kotlinmania.itertools.adaptors.DoubleEndedSource
+
 /**
  * A Result type with custom success and error types.
  */
@@ -49,34 +51,38 @@ sealed class ItemResult<out T, out E> {
  * See [flattenOk] for more information.
  */
 class FlattenOk<T, E> internal constructor(
-    private val iter: Iterator<ItemResult<Iterable<T>, E>>,
-    private val doubleEndedIter: ListIterator<ItemResult<Iterable<T>, E>>? = null,
+    iter: Iterator<ItemResult<Iterable<T>, E>>,
 ) : Iterator<ItemResult<T, E>> {
-    private var innerFront: ListIterator<T>? = null
-    private var innerBack: ListIterator<T>? = null
+    private val outer: DoubleEndedSource<ItemResult<Iterable<T>, E>> = DoubleEndedSource(iter)
+    private var innerFront: ArrayDeque<T>? = null
+    private var innerBack: ArrayDeque<T>? = null
     private var peeked: ItemResult<T, E>? = null
 
     private fun advance() {
         if (peeked != null) return
         while (true) {
-            val inner = innerFront
-            if (inner != null && inner.hasNext()) {
-                peeked = ItemResult.Ok(inner.next())
+            val front = innerFront
+            if (front != null && front.isNotEmpty()) {
+                peeked = ItemResult.Ok(front.removeFirst())
                 return
             }
             innerFront = null
-            if (!iter.hasNext()) {
+            if (!outer.hasNext()) {
                 val back = innerBack
-                if (back != null && back.hasNext()) {
-                    peeked = ItemResult.Ok(back.next())
+                if (back != null && back.isNotEmpty()) {
+                    peeked = ItemResult.Ok(back.removeFirst())
                     return
                 }
                 innerBack = null
                 return
             }
-            when (val item = iter.next()) {
+            when (val item = outer.nextFront()) {
                 is ItemResult.Ok -> {
-                    innerFront = item.value.toList().listIterator()
+                    val deque = ArrayDeque<T>()
+                    for (v in item.value) deque.addLast(v)
+                    if (deque.isNotEmpty()) {
+                        innerFront = deque
+                    }
                 }
                 is ItemResult.Err -> {
                     peeked = ItemResult.Err(item.error)
@@ -106,20 +112,19 @@ class FlattenOk<T, E> internal constructor(
     fun nextBack(): ItemResult<T, E>? {
         while (true) {
             val back = innerBack
-            if (back != null && back.hasPrevious()) {
-                return ItemResult.Ok(back.previous())
+            if (back != null && back.isNotEmpty()) {
+                return ItemResult.Ok(back.removeLast())
             }
             innerBack = null
 
-            val deIter = doubleEndedIter
-            if (deIter != null && deIter.hasPrevious()) {
-                when (val item = deIter.previous()) {
+            if (outer.hasBack()) {
+                when (val item = outer.nextBack()) {
                     is ItemResult.Ok -> {
-                        val list = item.value.toList()
-                        val li = list.listIterator(list.size)
-                        if (li.hasPrevious()) {
-                            innerBack = li
-                            return ItemResult.Ok(li.previous())
+                        val deque = ArrayDeque<T>()
+                        for (v in item.value) deque.addLast(v)
+                        if (deque.isNotEmpty()) {
+                            innerBack = deque
+                            return ItemResult.Ok(deque.removeLast())
                         }
                     }
                     is ItemResult.Err -> {
@@ -128,11 +133,13 @@ class FlattenOk<T, E> internal constructor(
                 }
             } else {
                 val front = innerFront
-                if (front != null && front.hasPrevious()) {
-                    return ItemResult.Ok(front.previous())
+                if (front != null && front.isNotEmpty()) {
+                    return ItemResult.Ok(front.removeLast())
                 }
                 innerFront = null
-                return null
+                val buffered = peeked
+                peeked = null
+                return buffered
             }
         }
     }
@@ -142,15 +149,20 @@ class FlattenOk<T, E> internal constructor(
      */
     fun <B> fold(init: B, f: (B, ItemResult<T, E>) -> B): B {
         var acc = init
+        val buffered = peeked
+        if (buffered != null) {
+            peeked = null
+            acc = f(acc, buffered)
+        }
         val front = innerFront
         if (front != null) {
-            while (front.hasNext()) {
-                acc = f(acc, ItemResult.Ok(front.next()))
+            while (front.isNotEmpty()) {
+                acc = f(acc, ItemResult.Ok(front.removeFirst()))
             }
             innerFront = null
         }
-        while (iter.hasNext()) {
-            when (val item = iter.next()) {
+        while (outer.hasNext()) {
+            when (val item = outer.nextFront()) {
                 is ItemResult.Ok -> {
                     for (v in item.value) {
                         acc = f(acc, ItemResult.Ok(v))
@@ -163,8 +175,8 @@ class FlattenOk<T, E> internal constructor(
         }
         val back = innerBack
         if (back != null) {
-            while (back.hasNext()) {
-                acc = f(acc, ItemResult.Ok(back.next()))
+            while (back.isNotEmpty()) {
+                acc = f(acc, ItemResult.Ok(back.removeFirst()))
             }
             innerBack = null
         }
@@ -176,35 +188,9 @@ class FlattenOk<T, E> internal constructor(
      */
     fun <B> rfold(init: B, f: (B, ItemResult<T, E>) -> B): B {
         var acc = init
-        val back = innerBack
-        if (back != null) {
-            while (back.hasPrevious()) {
-                acc = f(acc, ItemResult.Ok(back.previous()))
-            }
-            innerBack = null
-        }
-        val deIter = doubleEndedIter
-        if (deIter != null) {
-            while (deIter.hasPrevious()) {
-                when (val item = deIter.previous()) {
-                    is ItemResult.Ok -> {
-                        val list = item.value.toList()
-                        for (i in list.indices.reversed()) {
-                            acc = f(acc, ItemResult.Ok(list[i]))
-                        }
-                    }
-                    is ItemResult.Err -> {
-                        acc = f(acc, ItemResult.Err(item.error))
-                    }
-                }
-            }
-        }
-        val front = innerFront
-        if (front != null) {
-            while (front.hasPrevious()) {
-                acc = f(acc, ItemResult.Ok(front.previous()))
-            }
-            innerFront = null
+        while (true) {
+            val item = nextBack() ?: break
+            acc = f(acc, item)
         }
         return acc
     }
@@ -225,11 +211,7 @@ fun <T, E> flattenOk(iter: Iterator<ItemResult<Iterable<T>, E>>): FlattenOk<T, E
  * Create a new [FlattenOk] iterator adaptor from an [Iterable].
  */
 fun <T, E> flattenOk(iterable: Iterable<ItemResult<Iterable<T>, E>>): FlattenOk<T, E> =
-    if (iterable is List<ItemResult<Iterable<T>, E>>) {
-        FlattenOk(iterable.iterator(), iterable.listIterator(iterable.size))
-    } else {
-        FlattenOk(iterable.iterator())
-    }
+    FlattenOk(iterable.iterator())
 
 /**
  * Collect items into a single [ItemResult.Ok] containing a list, or the first [ItemResult.Err].

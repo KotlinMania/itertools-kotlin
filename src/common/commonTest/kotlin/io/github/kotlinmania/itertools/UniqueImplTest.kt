@@ -74,7 +74,7 @@ class UniqueImplTest {
 
         val after = it.sizeHint()
         assertEquals(0, after.lower)
-        assertEquals(3, after.upper)
+        assertEquals(2, after.upper)
     }
 
     /** The upper bound from a finite source propagates unchanged. */
