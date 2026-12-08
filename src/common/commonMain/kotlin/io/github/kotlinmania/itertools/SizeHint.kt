@@ -1,6 +1,11 @@
 // port-lint: source size_hint.rs
 package io.github.kotlinmania.itertools
 
+import io.github.kotlinmania.rustlang.core.num.checkedAdd
+import io.github.kotlinmania.rustlang.core.num.checkedMul
+import io.github.kotlinmania.rustlang.core.num.saturatingAdd
+import io.github.kotlinmania.rustlang.core.num.saturatingMul
+import io.github.kotlinmania.rustlang.core.num.saturatingSub
 import kotlin.math.max as cmpMax
 import kotlin.math.min as cmpMin
 
@@ -12,29 +17,10 @@ data class SizeHint(
     val upper: Int?,
 )
 
-private fun Int.saturatingAdd(other: Int): Int {
-    val sum = this.toLong() + other.toLong()
-    return if (sum > Int.MAX_VALUE.toLong()) Int.MAX_VALUE else sum.toInt()
-}
-
-private fun Int.saturatingSub(other: Int): Int {
-    val diff = this.toLong() - other.toLong()
-    return if (diff < 0L) 0 else diff.toInt()
-}
-
-private fun Int.saturatingMul(other: Int): Int {
-    val product = this.toLong() * other.toLong()
-    return if (product > Int.MAX_VALUE.toLong()) Int.MAX_VALUE else product.toInt()
-}
-
-private fun Int.checkedAdd(other: Int): Int? {
-    val sum = this.toLong() + other.toLong()
-    return if (sum > Int.MAX_VALUE.toLong()) null else sum.toInt()
-}
-
-private fun Int.checkedMul(other: Int): Int? {
-    val product = this.toLong() * other.toLong()
-    return if (product > Int.MAX_VALUE.toLong()) null else product.toInt()
+private fun Int.usizeSaturatingSub(other: Int): Int {
+    if (other <= 0) return this
+    if (this <= 0) return 0
+    return this.toUInt().saturatingSub(other.toUInt()).toInt()
 }
 
 /** Add `SizeHint` correctly. */
@@ -63,8 +49,8 @@ fun addScalar(sh: SizeHint, x: Int): SizeHint {
 /** Subtract `x` correctly from a `SizeHint`. */
 fun subScalar(sh: SizeHint, x: Int): SizeHint {
     var (low, hi) = sh
-    low = low.saturatingSub(x)
-    hi = hi?.let { elt -> elt.saturatingSub(x) }
+    low = low.usizeSaturatingSub(x)
+    hi = hi?.let { elt -> elt.usizeSaturatingSub(x) }
     return SizeHint(low, hi)
 }
 

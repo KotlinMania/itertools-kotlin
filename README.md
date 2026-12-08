@@ -73,17 +73,15 @@ dependencies {
 
 ### Targets
 
-- macOS arm64
-- Linux x64
-- Windows mingw-x64
-- iOS arm64 / simulator-arm64 (Swift export + XCFramework)
-- JS (browser + Node.js)
-- Wasm-JS (browser + Node.js)
-- Android (API 24+)
+- JVM (JDK 21+) & Android (API 24+)
+- macOS (`macosArm64`), iOS (`iosArm64`, `iosSimulatorArm64`), tvOS (`tvosArm64`, `tvosSimulatorArm64`), watchOS (`watchosDeviceArm64`, `watchosSimulatorArm64`) + Swift Export & XCFramework
+- Linux (`linuxX64`, `linuxArm64`) & Android Native (`androidNativeArm64`, `androidNativeX64`)
+- Windows (`mingwX64`)
+- JS (browser + Node.js) & Wasm (`wasmJs` browser + Node.js, `wasmWasi` Node.js)
 
 ### Porting guidelines
 
-See [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md) for translator discipline, port-lint header convention, and Rust → Kotlin idiom mapping.
+See [AGENTS.md](AGENTS.md) and [SWIFT.md](SWIFT.md) for translator discipline, port-lint header convention, and Rust → Kotlin idiom mapping.
 
 ### License
 

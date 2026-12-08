@@ -1,5 +1,5 @@
 import Testing
-import Itertools
+import ItertoolsKotlin
 
 // Smoke test for the Kotlin → Swift Export → SPM → swift test pipeline.
 //

@@ -15,6 +15,47 @@ import io.github.kotlinmania.itertools.adaptors.MultiProduct
 import io.github.kotlinmania.itertools.adaptors.Positions
 import io.github.kotlinmania.itertools.adaptors.Update
 import io.github.kotlinmania.itertools.adaptors.WhileSome
+import kotlin.jvm.JvmName
+
+/**
+ * Iterator extension interface providing extra adaptors and methods on [Iterator] streams,
+ * plus companion entrypoints for crate-level [equal], [assertEqual], and [partition] helpers.
+ */
+interface Itertools<out T> : Iterator<T> {
+    companion object {
+        /** Return `true` if both iterables produce equal sequences. */
+        fun <A> equal(a: Iterable<A>, b: Iterable<A>): Boolean =
+            io.github.kotlinmania.itertools
+                .equal(a, b)
+
+        /** Return `true` if both iterators produce equal sequences. */
+        fun <A> equal(a: Iterator<A>, b: Iterator<A>): Boolean =
+            io.github.kotlinmania.itertools
+                .equal(a, b)
+
+        /** Assert that two iterables produce equal sequences. */
+        fun <A> assertEqual(a: Iterable<A>, b: Iterable<A>) {
+            io.github.kotlinmania.itertools
+                .assertEqual(a, b)
+        }
+
+        /** Assert that two iterators produce equal sequences. */
+        fun <A> assertEqual(a: Iterator<A>, b: Iterator<A>) {
+            io.github.kotlinmania.itertools
+                .assertEqual(a, b)
+        }
+
+        /** Partition a mutable list in-place so elements matching [predicate] precede non-matching elements. */
+        fun <A> partition(data: MutableList<A>, predicate: (A) -> Boolean): Int =
+            io.github.kotlinmania.itertools
+                .partition(data, predicate)
+
+        /** Partition an [IntArray] in-place so elements matching [predicate] precede non-matching elements. */
+        fun partition(data: IntArray, predicate: (Int) -> Boolean): Int =
+            io.github.kotlinmania.itertools
+                .partition(data, predicate)
+    }
+}
 
 /**
  * An enum used for controlling the execution of `foldWhile`.
@@ -989,14 +1030,20 @@ fun <T, K : Comparable<K>> Iterable<T>.sortedUnstableByKey(key: (T) -> K): List<
 /**
  * Sort all elements using a cached key selector.
  */
-fun <T, K : Comparable<K>> Iterator<T>.sortedByCachedKey(key: (T) -> K): List<T> =
-    asSequence().toMutableList().apply { sortBy(key) }
+fun <T, K : Comparable<K>> Iterator<T>.sortedByCachedKey(key: (T) -> K): List<T> {
+    val items = asSequence().toList()
+    if (items.size < 2) return items
+    return items
+        .mapTo(ArrayList(items.size)) { item -> Pair(key(item), item) }
+        .apply { sortBy { it.first } }
+        .map { it.second }
+}
 
 /**
  * Sort all elements using a cached key selector.
  */
 fun <T, K : Comparable<K>> Iterable<T>.sortedByCachedKey(key: (T) -> K): List<T> =
-    toMutableList().apply { sortBy(key) }
+    iterator().sortedByCachedKey(key)
 
 /**
  * Sort the [k] smallest elements into a new list in ascending order.
@@ -1532,6 +1579,22 @@ fun <A, B> Iterable<Pair<A, B>>.multiunzip(): Pair<List<A>, List<B>> =
         .multiUnzip(this)
 
 /**
+ * Unzip an iterator of triples into three lists.
+ */
+@JvmName("multiunzipTripleIterator")
+fun <A, B, C> Iterator<Triple<A, B, C>>.multiunzip(): Triple<List<A>, List<B>, List<C>> =
+    io.github.kotlinmania.itertools
+        .multiUnzip(this)
+
+/**
+ * Unzip an iterable of triples into three lists.
+ */
+@JvmName("multiunzipTripleIterable")
+fun <A, B, C> Iterable<Triple<A, B, C>>.multiunzip(): Triple<List<A>, List<B>, List<C>> =
+    io.github.kotlinmania.itertools
+        .multiUnzip(this)
+
+/**
  * Return the length of the iterator or a [SizeHint] if not known exactly.
  */
 fun <T> Iterator<T>.tryLen(): ItemResult<Int, SizeHint> = ItemResult.Err(SizeHint(0, null))
@@ -2008,14 +2071,30 @@ fun <T> Iterable<T>.minmaxBy(compare: (T, T) -> Int): MinMaxResult<T> =
 /**
  * Return `true` if both iterables produce equal sequences, `false` otherwise.
  */
-fun <T> equal(a: Iterable<T>, b: Iterable<T>): Boolean {
-    val ia = a.iterator()
-    val ib = b.iterator()
+fun <T> equal(a: Iterable<T>, b: Iterable<T>): Boolean =
+    equal(a.iterator(), b.iterator())
+
+/**
+ * Return `true` if both iterators produce equal sequences, `false` otherwise.
+ */
+fun <T> equal(ia: Iterator<T>, ib: Iterator<T>): Boolean {
     while (ia.hasNext() && ib.hasNext()) {
         if (ia.next() != ib.next()) return false
     }
     return !ia.hasNext() && !ib.hasNext()
 }
+
+/**
+ * Return `true` if an iterator and iterable produce equal sequences, `false` otherwise.
+ */
+fun <T> equal(ia: Iterator<T>, b: Iterable<T>): Boolean =
+    equal(ia, b.iterator())
+
+/**
+ * Return `true` if an iterable and iterator produce equal sequences, `false` otherwise.
+ */
+fun <T> equal(a: Iterable<T>, ib: Iterator<T>): Boolean =
+    equal(a.iterator(), ib)
 
 /**
  * Assert that two iterables produce equal sequences.

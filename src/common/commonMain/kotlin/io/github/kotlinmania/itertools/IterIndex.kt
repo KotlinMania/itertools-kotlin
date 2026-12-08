@@ -1,12 +1,15 @@
 // port-lint: source iter_index.rs
 package io.github.kotlinmania.itertools
 
+/** Marker superinterface sealing [IteratorIndex] implementations to this crate. */
+public interface Sealed
+
 /**
  * Used by `Itertools.get` to know which iterator to turn different ranges into.
  *
  * Prefer calling `Itertools.get` instead of calling [index] directly.
  */
-public sealed interface IteratorIndex {
+public sealed interface IteratorIndex : Sealed {
     /** Returns an adapted iterator for the current index applied to [from]. */
     public fun <T> index(from: Iterator<T>): Iterator<T>
 }

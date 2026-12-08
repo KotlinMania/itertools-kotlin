@@ -202,7 +202,7 @@ class ChunkBy<K, T>(
     private val iter: Iterator<T>,
     private val keySelector: (T) -> K,
 ) : Iterator<Pair<K, List<T>>> {
-    private val pending: ArrayDeque<T> = ArrayDeque(1)
+    private val pending: ArrayDeque<Pair<K, T>> = ArrayDeque(1)
 
     override fun hasNext(): Boolean = pending.isNotEmpty() || iter.hasNext()
 
@@ -210,14 +210,14 @@ class ChunkBy<K, T>(
         if (!hasNext()) {
             throw NoSuchElementException("ChunkBy exhausted")
         }
-        val first =
+        val (key, first) =
             if (pending.isNotEmpty()) {
                 pending.removeFirst()
             } else {
-                iter.next()
+                val item = iter.next()
+                Pair(keySelector(item), item)
             }
 
-        val key = keySelector(first)
         val group = mutableListOf(first)
 
         while (iter.hasNext()) {
@@ -226,7 +226,7 @@ class ChunkBy<K, T>(
             if (itemKey == key) {
                 group.add(item)
             } else {
-                pending.addLast(item)
+                pending.addLast(Pair(itemKey, item))
                 break
             }
         }
@@ -296,6 +296,23 @@ class IntoChunks<T>(
 
     /** Convert into iterator of chunks. */
     fun intoIter(): io.github.kotlinmania.itertools.IntoChunks<T> = this
+
+    /** Return an iterator yielding [Chunk] views over this [IntoChunks] state. */
+    fun chunksIter(): Chunks<T> = Chunks(this)
+}
+
+/**
+ * An iterator for the chunks yielded by [IntoChunks].
+ */
+class Chunks<T>(
+    private val parent: IntoChunks<T>,
+) : Iterator<Chunk<T>> {
+    override fun hasNext(): Boolean = parent.hasNext()
+
+    override fun next(): Chunk<T> {
+        if (!hasNext()) throw NoSuchElementException()
+        return Chunk(parent.next())
+    }
 }
 
 /**

@@ -34,6 +34,16 @@ class AdaptorsNoCollectTest {
     }
 
     @Test
+    fun permutationsNoCollect() {
+        noCollectTest { iter -> permutations(iter, 5) }
+    }
+
+    @Test
+    fun combinationsNoCollect() {
+        noCollectTest { iter -> combinations(iter, 5) }
+    }
+
+    @Test
     fun combinationsWithReplacementNoCollect() {
         noCollectTest { iter -> combinationsWithReplacement(iter, 5) }
     }
