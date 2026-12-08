@@ -37,9 +37,13 @@ androidx-test-runner = { module = "androidx.test:runner", version.ref = "android
 rust-lang-kotlin = { module = "io.github.kotlinmania:rust-lang-kotlin", version.ref = "rustLang" }
 
 [bundles]
-itertools-kotlin-commonMain = [
+itertools-kotlin-commonMainApi = [
+  "rust-lang-kotlin",
+  "either-kotlin",
+]
+itertools-kotlin-use-alloc-featureMain = [
   "rust-lang-kotlin",
 ]
-itertools-kotlin-commonMainApi = [
-  "either-kotlin",
+itertools-kotlin-use-std-featureMain = [
+  "rust-lang-kotlin",
 ]
