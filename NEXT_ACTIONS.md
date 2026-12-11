@@ -4,27 +4,29 @@ Based on AST analysis, here are the concrete next steps.
 
 ## Summary
 
-- **Files Present:** 48/50 (96.0%)
-- **Function parity:** 372/543 matched (target 907) — 68.5%
-- **Class/type parity:** 113/161 matched (target 209) — 70.2%
-- **Combined symbol parity:** 485/704 matched (target 1116) — 68.9%
-- **Average inline-code cosine:** 0.16 (function body across 48 matched files)
-- **Average documentation cosine:** 0.66 (doc text across 48 matched files)
-- **Cheat-zeroed Files:** 0
-- **Critical Issues:** 47 files with <0.60 function similarity
-- **Needs Review:** 0 files with 0.60-0.84 function similarity
-- **Excellent:** 1 files with >=0.85 function similarity
+- **Files Present:** 29/50 (58.0%)
+- **Function parity:** 203/406 matched (target 429) — 50.0%
+- **Class/type parity:** 65/156 matched (target 81) — 41.7%
+- **Combined symbol parity:** 268/562 matched (target 510) — 47.7%
+- **Average inline-code cosine:** 0.31 (function body across 29 matched files)
+- **Average documentation cosine:** 0.83 (doc text across 29 matched files)
+- **Cheat-zeroed Files:** 2
+- **Critical Issues:** 27 files with <0.60 function similarity
+- **Needs Review:** 2 files with 0.60-0.84 function similarity
+- **Excellent:** 0 files with >=0.85 function similarity
 
 ## Priority 1: Fix Incomplete High-Dependency Files
 
 ### 1. size_hint
-- **Similarity:** 0.45 (needs 40% improvement)
+- **Similarity:** 0.40 (needs 45% improvement)
 - **Dependencies:** 15
-- **Priority Score:** 15000905.0
-- **Functions:** 8/8 matched (target 15)
-- **Missing functions:** _none_
-- **Types:** 1/1 matched (target 2)
+- **Priority Score:** 15010906.0
+- **Functions:** 7/8 matched (target 7)
+- **Missing functions:** `mul_size_hints`
+- **Types:** 1/1 matched
 - **Missing types:** _none_
+- **Symbol Deficit:** 1 (functions: 1, types: 0)
+- **Missing Tests:** 1 of 1 `#[test]` functions have no Kotlin counterpart
 - **Action:** Deep review - likely missing major functionality
 
 ## Priority 2: Port Missing High-Value Files
@@ -39,530 +41,321 @@ Every matched file is listed below with function and type symbol parity.
 
 ### 1. size_hint
 
-- **Target:** `itertools.SizeHint`
-- **Similarity:** 0.45
+- **Target:** `sizehint.SizeHint`
+- **Similarity:** 0.40
 - **Dependents:** 15
-- **Priority Score:** 15000905.0
-- **Functions:** 8/8 matched (target 15)
-- **Missing functions:** _none_
-- **Types:** 1/1 matched (target 2)
+- **Priority Score:** 15010906.0
+- **Functions:** 7/8 matched (target 7)
+- **Missing functions:** `mul_size_hints`
+- **Types:** 1/1 matched
 - **Missing types:** _none_
-- **Tests:** 1/1 matched
+- **Tests:** 0/1 matched
 
-### 2. lazy_buffer
+### 2. either_or_both
 
-- **Target:** `itertools.LazyBuffer`
-- **Similarity:** 0.17
+- **Target:** `eitherorboth.EitherOrBoth`
+- **Similarity:** 0.20
 - **Dependents:** 3
-- **Priority Score:** 3011108.2
-- **Functions:** 9/9 matched (target 19)
-- **Missing functions:** _none_
-- **Types:** 1/2 matched
-- **Missing types:** `Output`
-
-### 3. either_or_both
-
-- **Target:** `itertools.EitherOrBoth`
-- **Similarity:** 0.15
-- **Dependents:** 3
-- **Priority Score:** 3003708.5
-- **Functions:** 36/36 matched (target 45)
-- **Missing functions:** _none_
-- **Types:** 1/1 matched (target 5)
+- **Priority Score:** 3013708.0
+- **Functions:** 35/36 matched (target 37)
+- **Missing functions:** `from`
+- **Types:** 1/1 matched (target 4)
 - **Missing types:** _none_
 
-### 4. peek_nth
+### 3. repeatn
 
-- **Target:** `itertools.PeekNth`
-- **Similarity:** 0.13
+- **Target:** `repeatn.Repeatn`
+- **Similarity:** 0.28
 - **Dependents:** 2
-- **Priority Score:** 2011308.6
-- **Functions:** 11/11 matched (target 14)
+- **Priority Score:** 2010807.1
+- **Functions:** 6/6 matched (target 9)
 - **Missing functions:** _none_
-- **Types:** 1/2 matched
+- **Types:** 1/2 matched (target 1)
 - **Missing types:** `Item`
 
-### 5. repeatn
+### 4. peeking_take_while
 
-- **Target:** `itertools.RepeatN`
-- **Similarity:** 0.24
-- **Dependents:** 2
-- **Priority Score:** 2010807.6
+- **Target:** `peekingtakewhile.PeekingTakeWhile`
+- **Similarity:** 0.28
+- **Dependents:** 1
+- **Priority Score:** 1011207.2
+- **Functions:** 9/9 matched (target 15)
+- **Missing functions:** _none_
+- **Types:** 2/3 matched (target 2)
+- **Missing types:** `Item`
+
+### 5. flatten_ok
+
+- **Target:** `flattenok.FlattenOk`
+- **Similarity:** 0.22
+- **Dependents:** 1
+- **Priority Score:** 1010807.8
+- **Functions:** 6/6 matched (target 10)
+- **Missing functions:** _none_
+- **Types:** 1/2 matched (target 1)
+- **Missing types:** `Item`
+
+### 6. zip_longest
+
+- **Target:** `ziplongest.ZipLongest`
+- **Similarity:** 0.34
+- **Dependents:** 1
+- **Priority Score:** 1010806.6
+- **Functions:** 6/6 matched (target 9)
+- **Missing functions:** _none_
+- **Types:** 1/2 matched (target 1)
+- **Missing types:** `Item`
+
+### 7. with_position
+
+- **Target:** `withposition.WithPosition`
+- **Similarity:** 0.38
+- **Dependents:** 1
+- **Priority Score:** 1010706.2
+- **Functions:** 4/4 matched (target 19)
+- **Missing functions:** _none_
+- **Types:** 2/3 matched (target 6)
+- **Missing types:** `Item`
+
+### 8. take_while_inclusive
+
+- **Target:** `takewhileinclusive.TakeWhileInclusive`
+- **Similarity:** 0.27
+- **Dependents:** 1
+- **Priority Score:** 1010607.3
+- **Functions:** 4/4 matched (target 6)
+- **Missing functions:** _none_
+- **Types:** 1/2 matched (target 1)
+- **Missing types:** `Item`
+
+### 9. diff
+
+- **Target:** `diff.Diff`
+- **Similarity:** 0.28
+- **Dependents:** 1
+- **Priority Score:** 1000407.2
+- **Functions:** 3/3 matched (target 22)
+- **Missing functions:** _none_
+- **Types:** 1/1 matched (target 4)
+- **Missing types:** _none_
+
+### 10. merge_join
+
+- **Target:** `mergejoin.MergeJoin`
+- **Similarity:** 0.19
+- **Dependents:** 0
+- **Priority Score:** 163308.1
+- **Functions:** 10/23 matched (target 28)
+- **Missing functions:** `left`, `right`, `left`, `right`, `size_hint`, `left`, `right`, `size_hint`, `left`, `right`, `merge`, `size_hint`, `size_hint`
+- **Types:** 7/10 matched (target 7)
+- **Missing types:** `T`, `MergeResult`, `Item`
+
+### 11. next_array
+
+- **Target:** `nextarray.NextArray`
+- **Similarity:** 0.14
+- **Dependents:** 0
+- **Priority Score:** 61408.6
+- **Functions:** 7/12 matched (target 8)
+- **Missing functions:** `zero_len_take`, `zero_len_push`, `push_4`, `tracked_drop`, `drop`
+- **Types:** 1/2 matched (target 1)
+- **Missing types:** `TrackedDrop`
+- **Tests:** 0/5 matched
+
+### 12. adaptors.coalesce
+
+- **Target:** `adaptors.Coalesce`
+- **Similarity:** 0.35
+- **Dependents:** 0
+- **Priority Score:** 43106.4
+- **Functions:** 13/15 matched (target 26)
+- **Missing functions:** `new`, `new`
+- **Types:** 14/16 matched
+- **Missing types:** `Item`, `CItem`
+
+### 13. free
+
+- **Target:** `free.Free [ZERO]`
+- **Similarity:** 0.00
+- **Dependents:** 0
+- **Priority Score:** 41610.0
+- **Functions:** 12/15 matched (target 12)
+- **Missing functions:** `join`, `sorted`, `sorted_unstable`
+- **Types:** 0/1 matched (target 0)
+- **Missing types:** `VecIntoIter`
+
+### 14. adaptors.map
+
+- **Target:** `map.Map`
+- **Similarity:** 0.39
+- **Dependents:** 0
+- **Priority Score:** 21806.1
+- **Functions:** 10/10 matched (target 14)
+- **Missing functions:** _none_
+- **Types:** 6/8 matched (target 6)
+- **Missing types:** `Item`, `Out`
+
+### 15. exactly_one_err
+
+- **Target:** `exactlyoneerr.ExactlyOneErr`
+- **Similarity:** 0.17
+- **Dependents:** 0
+- **Priority Score:** 20908.3
+- **Functions:** 6/7 matched (target 11)
+- **Missing functions:** `fmt`
+- **Types:** 1/2 matched (target 1)
+- **Missing types:** `Item`
+
+### 16. tuple_impl
+
+- **Target:** `tupleimpl.TupleImpl`
+- **Similarity:** 0.31
+- **Dependents:** 0
+- **Priority Score:** 12206.9
+- **Functions:** 15/15 matched (target 70)
+- **Missing functions:** _none_
+- **Types:** 6/7 matched (target 6)
+- **Missing types:** `Item`
+
+### 17. intersperse
+
+- **Target:** `intersperse.Intersperse`
+- **Similarity:** 0.32
+- **Dependents:** 0
+- **Priority Score:** 11206.8
+- **Functions:** 7/7 matched (target 10)
+- **Missing functions:** _none_
+- **Types:** 4/5 matched (target 4)
+- **Missing types:** `Item`
+
+### 18. iter_index
+
+- **Target:** `iterindex.IterIndex`
+- **Similarity:** 0.50
+- **Dependents:** 0
+- **Priority Score:** 11005.0
+- **Functions:** 7/7 matched
+- **Missing functions:** _none_
+- **Types:** 2/3 matched (target 2)
+- **Missing types:** `Output`
+
+### 19. process_results_impl
+
+- **Target:** `processresultsimpl.ProcessResultsImpl`
+- **Similarity:** 0.27
+- **Dependents:** 0
+- **Priority Score:** 10907.3
+- **Functions:** 7/7 matched (target 8)
+- **Missing functions:** _none_
+- **Types:** 1/2 matched (target 1)
+- **Missing types:** `Item`
+
+### 20. sources
+
+- **Target:** `sources.Sources`
+- **Similarity:** 0.26
+- **Dependents:** 0
+- **Priority Score:** 10807.4
+- **Functions:** 5/5 matched (target 9)
+- **Missing functions:** _none_
+- **Types:** 2/3 matched (target 2)
+- **Missing types:** `Item`
+
+### 21. pad_tail
+
+- **Target:** `padtail.PadTail`
+- **Similarity:** 0.41
+- **Dependents:** 0
+- **Priority Score:** 10805.9
 - **Functions:** 6/6 matched (target 8)
 - **Missing functions:** _none_
 - **Types:** 1/2 matched (target 1)
 - **Missing types:** `Item`
 
-### 6. peeking_take_while
+### 22. zip_eq_impl
 
-- **Target:** `itertools.PeekingTakeWhile`
-- **Similarity:** 0.07
-- **Dependents:** 1
-- **Priority Score:** 1051209.2
-- **Functions:** 5/9 matched (target 12)
-- **Missing functions:** `peeking_next`, `peeking_next`, `peeking_next`, `peeking_next`
-- **Types:** 2/3 matched
+- **Target:** `zipeqimpl.ZipEqImpl`
+- **Similarity:** 0.23
+- **Dependents:** 0
+- **Priority Score:** 10507.7
+- **Functions:** 3/3 matched (target 6)
+- **Missing functions:** _none_
+- **Types:** 1/2 matched (target 1)
 - **Missing types:** `Item`
 
-### 7. adaptors.multi_product
+### 23. format
 
-- **Target:** `adaptors.MultiProduct`
-- **Similarity:** 0.09
-- **Dependents:** 1
-- **Priority Score:** 1011009.1
-- **Functions:** 6/6 matched (target 22)
+- **Target:** `format.Format`
+- **Similarity:** 0.22
+- **Dependents:** 0
+- **Priority Score:** 1207.8
+- **Functions:** 9/9 matched (target 18)
 - **Missing functions:** _none_
-- **Types:** 3/4 matched
-- **Missing types:** `Item`
-
-### 8. powerset
-
-- **Target:** `itertools.Powerset`
-- **Similarity:** 0.29
-- **Dependents:** 1
-- **Priority Score:** 1011007.1
-- **Functions:** 8/8 matched (target 13)
-- **Missing functions:** _none_
-- **Types:** 1/2 matched
-- **Missing types:** `Item`
-
-### 9. combinations_with_replacement
-
-- **Target:** `itertools.CombinationsWithReplacement`
-- **Similarity:** 0.10
-- **Dependents:** 1
-- **Priority Score:** 1010909.0
-- **Functions:** 7/7 matched (target 14)
-- **Missing functions:** _none_
-- **Types:** 1/2 matched
-- **Missing types:** `Item`
-
-### 10. permutations
-
-- **Target:** `itertools.Permutations`
-- **Similarity:** 0.18
-- **Dependents:** 1
-- **Priority Score:** 1010908.2
-- **Functions:** 6/6 matched (target 15)
-- **Missing functions:** _none_
-- **Types:** 2/3 matched (target 7)
-- **Missing types:** `Item`
-
-### 11. flatten_ok
-
-- **Target:** `itertools.FlattenOk`
-- **Similarity:** 0.06
-- **Dependents:** 1
-- **Priority Score:** 1010809.4
-- **Functions:** 6/6 matched (target 15)
-- **Missing functions:** _none_
-- **Types:** 1/2 matched (target 4)
-- **Missing types:** `Item`
-
-### 12. zip_longest
-
-- **Target:** `itertools.ZipLongest`
-- **Similarity:** 0.06
-- **Dependents:** 1
-- **Priority Score:** 1010809.4
-- **Functions:** 6/6 matched (target 16)
-- **Missing functions:** _none_
-- **Types:** 1/2 matched
-- **Missing types:** `Item`
-
-### 13. with_position
-
-- **Target:** `itertools.WithPosition`
-- **Similarity:** 0.05
-- **Dependents:** 1
-- **Priority Score:** 1010709.4
-- **Functions:** 4/4 matched (target 17)
-- **Missing functions:** _none_
-- **Types:** 2/3 matched (target 5)
-- **Missing types:** `Item`
-
-### 14. take_while_inclusive
-
-- **Target:** `itertools.TakeWhileInclusive`
-- **Similarity:** 0.10
-- **Dependents:** 1
-- **Priority Score:** 1010609.0
-- **Functions:** 4/4 matched (target 16)
-- **Missing functions:** _none_
-- **Types:** 1/2 matched (target 3)
-- **Missing types:** `Item`
-
-### 15. tee
-
-- **Target:** `itertools.Tee`
-- **Similarity:** 0.12
-- **Dependents:** 1
-- **Priority Score:** 1010608.8
-- **Functions:** 3/3 matched (target 15)
-- **Missing functions:** _none_
-- **Types:** 2/3 matched
-- **Missing types:** `Item`
-
-### 16. diff
-
-- **Target:** `itertools.Diff`
-- **Similarity:** 0.17
-- **Dependents:** 1
-- **Priority Score:** 1000408.3
-- **Functions:** 3/3 matched (target 15)
-- **Missing functions:** _none_
-- **Types:** 1/1 matched (target 6)
+- **Types:** 3/3 matched (target 4)
 - **Missing types:** _none_
 
-### 17. merge_join
+### 24. minmax
 
-- **Target:** `itertools.MergeJoin`
-- **Similarity:** 0.10
+- **Target:** `minmax.Minmax`
+- **Similarity:** 0.22
 - **Dependents:** 0
-- **Priority Score:** 153309.0
-- **Functions:** 11/23 matched (target 22)
-- **Missing functions:** `left`, `right`, `merge`, `left`, `right`, `merge`, `size_hint`, `left`, `right`, `merge`, `size_hint`, `size_hint`
-- **Types:** 7/10 matched (target 7)
-- **Missing types:** `T`, `MergeResult`, `Item`
-
-### 18. groupbylazy
-
-- **Target:** `itertools.Groupbylazy`
-- **Similarity:** 0.11
-- **Dependents:** 0
-- **Priority Score:** 113808.9
-- **Functions:** 18/25 matched (target 28)
-- **Missing functions:** `call_mut`, `step`, `drop_group`, `step`, `drop_group`, `next`, `next`
-- **Types:** 9/13 matched (target 10)
-- **Missing types:** `Key`, `Item`, `IntoIter`, `Chunks`
-
-### 19. adaptors.coalesce
-
-- **Target:** `adaptors.Coalesce`
-- **Similarity:** 0.18
-- **Dependents:** 0
-- **Priority Score:** 53108.2
-- **Functions:** 13/15 matched (target 36)
-- **Missing functions:** `dedup_pair`, `coalesce_pair`
-- **Types:** 13/16 matched (target 17)
-- **Missing types:** `Item`, `CountItem`, `CItem`
-
-### 20. unique_impl
-
-- **Target:** `itertools.UniqueImpl`
-- **Similarity:** 0.05
-- **Dependents:** 0
-- **Priority Score:** 51409.5
-- **Functions:** 7/11 matched (target 19)
-- **Missing functions:** `next`, `size_hint`, `count`, `next_back`
-- **Types:** 2/3 matched
-- **Missing types:** `Item`
-
-### 21. adaptors.map
-
-- **Target:** `adaptors.Map`
-- **Similarity:** 0.08
-- **Dependents:** 0
-- **Priority Score:** 21809.2
-- **Functions:** 10/10 matched (target 15)
+- **Priority Score:** 307.8
+- **Functions:** 2/2 matched (target 3)
 - **Missing functions:** _none_
-- **Types:** 6/8 matched (target 7)
-- **Missing types:** `Item`, `Out`
-
-### 22. kmerge_impl
-
-- **Target:** `itertools.KMergeImpl`
-- **Similarity:** 0.15
-- **Dependents:** 0
-- **Priority Score:** 21708.5
-- **Functions:** 10/11 matched (target 18)
-- **Missing functions:** `kmerge_pred`
-- **Types:** 5/6 matched
-- **Missing types:** `Item`
-
-### 23. next_array
-
-- **Target:** `itertools.NextArray`
-- **Similarity:** 0.13
-- **Dependents:** 0
-- **Priority Score:** 21408.7
-- **Functions:** 10/12 matched (target 11)
-- **Missing functions:** `tracked_drop`, `drop`
-- **Types:** 2/2 matched (target 3)
-- **Missing types:** _none_
-- **Tests:** 3/5 matched
-
-### 24. intersperse
-
-- **Target:** `itertools.Intersperse`
-- **Similarity:** 0.15
-- **Dependents:** 0
-- **Priority Score:** 21208.5
-- **Functions:** 6/7 matched (target 24)
-- **Missing functions:** `generate`
-- **Types:** 4/5 matched (target 8)
-- **Missing types:** `Item`
-
-### 25. iter_index
-
-- **Target:** `itertools.IterIndex`
-- **Similarity:** 0.16
-- **Dependents:** 0
-- **Priority Score:** 21008.4
-- **Functions:** 7/7 matched (target 22)
-- **Missing functions:** _none_
-- **Types:** 1/3 matched (target 8)
-- **Missing types:** `Sealed`, `Output`
-
-### 26. exactly_one_err
-
-- **Target:** `itertools.ExactlyOneErr`
-- **Similarity:** 0.08
-- **Dependents:** 0
-- **Priority Score:** 20909.2
-- **Functions:** 6/7 matched (target 19)
-- **Missing functions:** `fmt`
-- **Types:** 1/2 matched (target 5)
-- **Missing types:** `Item`
-
-### 27. rciter_impl
-
-- **Target:** `itertools.RcIterImpl`
-- **Similarity:** 0.13
-- **Dependents:** 0
-- **Priority Score:** 20808.8
-- **Functions:** 5/5 matched (target 13)
-- **Missing functions:** _none_
-- **Types:** 1/3 matched (target 2)
-- **Missing types:** `Item`, `IntoIter`
-
-### 28. duplicates_impl
-
-- **Target:** `itertools.DuplicatesImpl`
-- **Similarity:** 0.08
-- **Dependents:** 0
-- **Priority Score:** 12609.2
-- **Functions:** 15/15 matched (target 30)
-- **Missing functions:** _none_
-- **Types:** 10/11 matched (target 12)
-- **Missing types:** `Item`
-
-### 29. grouping_map
-
-- **Target:** `itertools.GroupingMap`
-- **Similarity:** 0.13
-- **Dependents:** 0
-- **Priority Score:** 12508.7
-- **Functions:** 20/20 matched (target 30)
-- **Missing functions:** _none_
-- **Types:** 4/5 matched
-- **Missing types:** `Out`
-
-### 30. combinations
-
-- **Target:** `itertools.Combinations`
-- **Similarity:** 0.20
-- **Dependents:** 0
-- **Priority Score:** 12408.0
-- **Functions:** 19/19 matched (target 40)
-- **Missing functions:** _none_
-- **Types:** 4/5 matched (target 7)
-- **Missing types:** `Item`
-
-### 31. tuple_impl
-
-- **Target:** `itertools.TupleImpl`
-- **Similarity:** 0.11
-- **Dependents:** 0
-- **Priority Score:** 12208.9
-- **Functions:** 15/15 matched (target 70)
-- **Missing functions:** _none_
-- **Types:** 6/7 matched (target 15)
-- **Missing types:** `Item`
-
-### 32. process_results_impl
-
-- **Target:** `itertools.ProcessResultsImpl`
-- **Similarity:** 0.09
-- **Dependents:** 0
-- **Priority Score:** 10909.1
-- **Functions:** 7/7 matched (target 12)
-- **Missing functions:** _none_
-- **Types:** 1/2 matched (target 3)
-- **Missing types:** `Item`
-
-### 33. multipeek_impl
-
-- **Target:** `itertools.MultiPeekImpl`
-- **Similarity:** 0.18
-- **Dependents:** 0
-- **Priority Score:** 10908.2
-- **Functions:** 7/7 matched (target 12)
-- **Missing functions:** _none_
-- **Types:** 1/2 matched
-- **Missing types:** `Item`
-
-### 34. pad_tail
-
-- **Target:** `itertools.PadTail`
-- **Similarity:** 0.11
-- **Dependents:** 0
-- **Priority Score:** 10808.9
-- **Functions:** 6/6 matched (target 17)
-- **Missing functions:** _none_
-- **Types:** 1/2 matched
-- **Missing types:** `Item`
-
-### 35. sources
-
-- **Target:** `itertools.Sources`
-- **Similarity:** 0.19
-- **Dependents:** 0
-- **Priority Score:** 10808.1
-- **Functions:** 5/5 matched (target 12)
-- **Missing functions:** _none_
-- **Types:** 2/3 matched (target 5)
-- **Missing types:** `Item`
-
-### 36. put_back_n_impl
-
-- **Target:** `itertools.PutBackNImpl`
-- **Similarity:** 0.11
-- **Dependents:** 0
-- **Priority Score:** 10708.9
-- **Functions:** 5/5 matched (target 16)
-- **Missing functions:** _none_
-- **Types:** 1/2 matched
-- **Missing types:** `Item`
-
-### 37. zip_eq_impl
-
-- **Target:** `itertools.ZipEqImpl`
-- **Similarity:** 0.09
-- **Dependents:** 0
-- **Priority Score:** 10509.1
-- **Functions:** 3/3 matched (target 14)
-- **Missing functions:** _none_
-- **Types:** 1/2 matched (target 3)
-- **Missing types:** `Item`
-
-### 38. free
-
-- **Target:** `itertools.Free`
-- **Similarity:** 0.30
-- **Dependents:** 0
-- **Priority Score:** 1607.0
-- **Functions:** 15/15 matched (target 50)
-- **Missing functions:** _none_
-- **Types:** 1/1 matched (target 2)
+- **Types:** 1/1 matched (target 4)
 - **Missing types:** _none_
 
-### 39. format
+### 25. cons_tuples_impl
 
-- **Target:** `itertools.Format`
-- **Similarity:** 0.09
+- **Target:** `constuplesimpl.ConsTuplesImpl`
+- **Similarity:** 0.46
 - **Dependents:** 0
-- **Priority Score:** 1209.1
-- **Functions:** 9/9 matched (target 20)
+- **Priority Score:** 305.4
+- **Functions:** 1/1 matched (target 12)
 - **Missing functions:** _none_
-- **Types:** 3/3 matched (target 5)
+- **Types:** 2/2 matched
 - **Missing types:** _none_
 
-### 40. k_smallest
+### 26. unziptuple
 
-- **Target:** `itertools.KSmallest`
-- **Similarity:** 0.40
+- **Target:** `unziptuple.Unziptuple`
+- **Similarity:** 0.67
 - **Dependents:** 0
-- **Priority Score:** 506.0
-- **Functions:** 5/5 matched (target 20)
+- **Priority Score:** 203.3
+- **Functions:** 1/1 matched (target 14)
 - **Missing functions:** _none_
-- **Types:** 0/0 matched (target 1)
+- **Types:** 1/1 matched
 - **Missing types:** _none_
 
-### 41. cons_tuples_impl
+### 27. ziptuple
 
-- **Target:** `itertools.ConsTuplesImpl`
-- **Similarity:** 0.09
+- **Target:** `ziptuple.Ziptuple`
+- **Similarity:** 0.81
 - **Dependents:** 0
-- **Priority Score:** 309.1
-- **Functions:** 1/1 matched (target 8)
-- **Missing functions:** _none_
-- **Types:** 2/2 matched (target 3)
-- **Missing types:** _none_
-
-### 42. minmax
-
-- **Target:** `itertools.MinMax`
-- **Similarity:** 0.15
-- **Dependents:** 0
-- **Priority Score:** 308.5
-- **Functions:** 2/2 matched (target 14)
-- **Missing functions:** _none_
-- **Types:** 1/1 matched (target 5)
-- **Missing types:** _none_
-
-### 43. ziptuple
-
-- **Target:** `itertools.Ziptuple`
-- **Similarity:** 0.03
-- **Dependents:** 0
-- **Priority Score:** 209.7
+- **Priority Score:** 201.9
 - **Functions:** 1/1 matched (target 26)
 - **Missing functions:** _none_
-- **Types:** 1/1 matched (target 5)
+- **Types:** 1/1 matched
 - **Missing types:** _none_
 
-### 44. unziptuple
+### 28. concat_impl
 
-- **Target:** `itertools.UnzipTuple`
-- **Similarity:** 0.04
+- **Target:** `concatimpl.ConcatImpl`
+- **Similarity:** 0.51
 - **Dependents:** 0
-- **Priority Score:** 209.6
-- **Functions:** 1/1 matched (target 8)
-- **Missing functions:** _none_
-- **Types:** 1/1 matched (target 2)
-- **Missing types:** _none_
-
-### 45. group_map
-
-- **Target:** `itertools.GroupMap`
-- **Similarity:** 0.29
-- **Dependents:** 0
-- **Priority Score:** 207.1
-- **Functions:** 2/2 matched
+- **Priority Score:** 104.9
+- **Functions:** 1/1 matched
 - **Missing functions:** _none_
 - **Types:** 0/0 matched
 - **Missing types:** _none_
 
-### 46. extrema_set
+### 29. impl_macros
 
-- **Target:** `itertools.ExtremaSet`
-- **Similarity:** 0.36
+- **Target:** `ImplMacros [ZERO]`
+- **Similarity:** 0.00
 - **Dependents:** 0
-- **Priority Score:** 206.4
-- **Functions:** 2/2 matched
-- **Missing functions:** _none_
-- **Types:** 0/0 matched
-- **Missing types:** _none_
-
-### 47. concat_impl
-
-- **Target:** `itertools.ConcatImpl`
-- **Similarity:** 0.05
-- **Dependents:** 0
-- **Priority Score:** 109.5
-- **Functions:** 1/1 matched (target 6)
-- **Missing functions:** _none_
-- **Types:** 0/0 matched (target 1)
-- **Missing types:** _none_
-
-### 48. impl_macros
-
-- **Target:** `itertools.ImplMacros`
-- **Similarity:** 1.00
-- **Dependents:** 0
-- **Priority Score:** 0.0
-- **Functions:** 0/0 matched
+- **Priority Score:** 10.0
+- **Functions:** 0/0 matched (target 4)
 - **Missing functions:** _none_
 - **Types:** 0/0 matched
 - **Missing types:** _none_
@@ -588,4 +381,5 @@ do not treat them as the next implementation target by default.
 | Source | Expected target | Deps | Source path | Expected path |
 |--------|-----------------|------|-------------|---------------|
 | `adaptors.mod` | `adaptors.Mod` | 0 | `adaptors/mod.rs` | `adaptors/Mod.kt` |
+| `lib` | `Lib` | 0 | `lib.rs` | `Lib.kt` |
 
